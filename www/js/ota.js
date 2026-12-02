@@ -71,18 +71,18 @@
     function overlay(titulo, html, btn) {
         var ov = document.createElement('div');
         ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;' +
-            'background:rgba(var(--page-bg-rgb,199,219,195),.28);backdrop-filter:blur(8px);display:flex;align-items:center;' +
+            'background:linear-gradient(135deg,rgba(13,110,253,.30),rgba(178,34,52,.26));backdrop-filter:blur(10px);display:flex;align-items:center;' +
             'justify-content:center;padding:20px';
         var box = document.createElement('div');
-        box.style.cssText = 'background:var(--page-bg,#c7dbc3);color:#334155;border-radius:20px;' +
-            'padding:22px 24px;max-width:340px;width:100%;text-align:center;' +
-            'box-shadow:calc(var(--shx) * 3px) calc(var(--shy) * 3px) 8px rgba(var(--neu-dark-rgb),.62),calc(var(--shx) * -2px) calc(var(--shy) * -2px) 6px rgba(var(--neu-light-rgb),.85);font-family:system-ui,sans-serif';
-        box.innerHTML = '<h3 style="margin:0 0 8px;font-size:1.05rem;color:#111827;font-weight:800">' + titulo + '</h3>' +
+        box.style.cssText = 'background:#ffffff;color:#212529;border-radius:16px;border-top:5px solid #0d6efd;border-bottom:3px solid #d4af37;' +
+            'padding:24px 24px;max-width:340px;width:100%;text-align:center;' +
+            'box-shadow:0 12px 40px rgba(13,110,253,.28),0 2px 8px rgba(0,0,0,.18);font-family:system-ui,sans-serif';
+        box.innerHTML = '<h3 style="margin:0 0 10px;font-size:1.15rem;color:#0d6efd;font-weight:700;letter-spacing:.3px;font-family:Georgia,serif">' + titulo + '</h3>' +
             '<div style="font-size:.9rem;color:#334155;line-height:1.5">' + html + '</div>';
         var b = document.createElement('button');
         b.textContent = btn || 'Listo';
         b.style.cssText = 'width:100%;margin-top:14px;padding:10px;border:0;' +
-            'border-radius:12px;background:var(--page-bg,#c7dbc3);color:#111827;font-weight:800;cursor:pointer;' +
+            'border-radius:25px;background:linear-gradient(135deg,#0d6efd,#b22234);color:#ffffff;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(13,110,253,.35);' +
             'box-shadow:calc(var(--shx) * 4px) calc(var(--shy) * 4px) 10px var(--neu-dark,#9cbe95),calc(var(--shx) * -3px) calc(var(--shy) * -3px) 8px var(--neu-light,#dde9db)';
         b.onclick = function () { ov.remove(); };
         box.appendChild(b); ov.appendChild(box); document.body.appendChild(ov);

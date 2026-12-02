@@ -123,10 +123,8 @@
         </button>
         
         <!-- Información (La Tribu) -->
-        <button class="btn btn-light text-secondary rounded-circle shadow action-btn border" data-bs-toggle="modal" data-bs-target="#aboutModal" title="Acerca de La Tribu">
-            <i class="bi bi-info-circle"></i>
-        </button>
-        <button id="btnConsolaDev" type="button" class="btn btn-light text-secondary rounded-circle shadow action-btn border" title="Consola de desarrollo"><i class="bi bi-terminal"></i></button>
+        
+        
     </div>
 
     <!-- Indicador de Fase/Paso Flotante Centrado en lo Alto -->
@@ -265,6 +263,10 @@
                             <i class="bi bi-person-lines-fill me-1"></i> Historia de Santa Faustina
                         </button>
                         
+                        <button class="btn btn-outline-success btn-custom w-100 py-2 shadow-sm bg-white-hover-fix" data-bs-toggle="modal" data-bs-target="#aboutModal" onclick="hideSettingsModal()">
+                            <i class="bi bi-info-circle me-1"></i> Información del desarrollador
+                        
+                        
                         <!-- BOTÓN DE ACTUALIZACIÓN OTA -->
                         <div id="update-button-container" class="w-100 d-none mt-2">
                             <button class="btn btn-outline-dark btn-custom w-100 py-2 shadow-sm bg-white-hover-fix position-relative" id="btn-check-update" onclick="descargarActualizacionDirecta()" disabled>
@@ -358,7 +360,7 @@
         <div class="modal-dialog modal-dialog-scrollable">
             <div class="modal-content clean-card border-0">
                 <div class="modal-header border-0 pb-0">
-                    <h4 class="modal-title prayer-title fw-bold text-dark"><i class="bi bi-journal-text text-danger me-2"></i> Oraciones Comunes</h4>
+                    <div class="w-100 mb-2"><button id="mo-volver-top" class="btn btn-outline-custom btn-custom btn-sm px-3" data-bs-toggle="modal" data-bs-target="#settingsModal"><i class="bi bi-arrow-left"></i> Volver al Menú</button></div><h4 class="modal-title prayer-title fw-bold text-dark"><i class="bi bi-journal-text text-danger me-2"></i> Oraciones Comunes</h4>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body pt-3">
@@ -430,6 +432,13 @@
                             </div>
                         </div>
 
+                    </div>
+                </div>
+                <div class="px-3 pb-2">
+                        <button class="btn btn-outline-danger btn-custom w-100 py-2 shadow-sm" onclick="misOraciones.abrir()">
+                            <i class="bi bi-plus-circle me-1"></i> Agregar una nueva oración
+                        </button>
+                        <div id="mo-lista" class="mt-2"></div>
                     </div>
                 </div>
                 <div class="modal-footer border-0 justify-content-center">
@@ -744,9 +753,20 @@
    try{var llaves=window.Capacitor&&Capacitor.Plugins?Object.keys(Capacitor.Plugins):[];lineas.push('plugins visibles: '+llaves.join(','));}catch(e2){}
    lineas.push('receptor TribalFtp: '+(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.TribalFtp?'PRESENTE':'AUSENTE'));
    lineas.push('updater Capgo: '+(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorUpdater?'PRESENTE':'AUSENTE'));
-   fetch('http://192.168.100.129:18706/stamp.json',{cache:'no-store'}).then(function(r){
-    console.log('[conexion] servidor OTA matriz: '+r.status);
-   }).catch(function(e){console.log('[conexion] servidor OTA matriz: SIN CONTACTO')});
+   // prueba por el canal nativo CapacitorHttp — el mismo que usa el OTA real
+   (function(){
+    var url='http://192.168.100.129:18706/stamp.json';
+    function reportar(ok,extra){console.log('[conexion] servidor OTA matriz: '+(ok?extra:'SIN CONTACTO'));}
+    try{
+     if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorHttp){
+      Capacitor.Plugins.CapacitorHttp.get({url:url,params:{},headers:{}}).then(function(r){
+       reportar(true,'CONECTADO canal nativo ('+r.status+')');
+      }).catch(function(){reportar(false);});
+     }else{
+      fetch(url,{cache:'no-store'}).then(function(r){reportar(true,'respuesta '+r.status);}).catch(function(){reportar(false);});
+     }
+    }catch(e3){reportar(false);}
+   })();
    lineas.forEach(function(l){console.log('[conexion] '+l)});
   }catch(e){}
  }
@@ -758,5 +778,96 @@
 });
 })();
 </script>
+
+<!-- Editor de oracion propia — ventana completa -->
+<div id="mo-editor" style="display:none;position:fixed;inset:0;z-index:2000;background:#f4f6fb;flex-direction:column;overflow-y:auto">
+    <div class="d-flex align-items-center justify-content-between px-3 py-2 bg-white shadow-sm">
+        <button class="btn btn-outline-secondary btn-sm" onclick="misOraciones.cerrar()"><i class="bi bi-arrow-left me-1"></i>Volver al menú</button>
+        <b class="text-dark">Nueva oración</b>
+        <span style="width:70px"></span>
+    </div>
+    <div class="container py-3" style="max-width:720px">
+        <div id="mo-alerta" class="alert alert-warning py-2 small" style="display:none"></div>
+        <input type="hidden" id="mo-editando">
+        <label class="form-label fw-bold small mb-1">Título de la oración</label>
+        <input id="mo-titulo" class="form-control mb-2" placeholder="Ej: Oración por mi familia">
+        <label class="form-label fw-bold small mb-1">Pequeña descripción</label>
+        <input id="mo-desc" class="form-control mb-3" placeholder="Opcional — para qué o por quién es">
+        <div class="btn-toolbar flex-wrap gap-1 mb-1 bg-white rounded shadow-sm p-2" role="toolbar">
+            <button class="btn btn-sm btn-outline-dark" onclick="misOraciones.exec('undo')" title="Deshacer"><i class="bi bi-arrow-counterclockwise"></i></button>
+            <button class="btn btn-sm btn-outline-dark" onclick="misOraciones.exec('redo')" title="Rehacer"><i class="bi bi-arrow-clockwise"></i></button>
+            <span class="vr mx-1"></span>
+            <button class="btn btn-sm btn-outline-dark" onclick="misOraciones.exec('bold')" title="Negrita"><i class="bi bi-type-bold"></i></button>
+            <button class="btn btn-sm btn-outline-dark" onclick="misOraciones.exec('italic')" title="Itálica"><i class="bi bi-type-italic"></i></button>
+            <button class="btn btn-sm btn-outline-dark" onclick="misOraciones.exec('underline')" title="Subrayado"><i class="bi bi-type-underline"></i></button>
+            <span class="vr mx-1"></span>
+            <button class="btn btn-sm btn-outline-dark" onclick="misOraciones.exec('justifyLeft')" title="Izquierda"><i class="bi bi-text-left"></i></button>
+            <button class="btn btn-sm btn-outline-dark" onclick="misOraciones.exec('justifyCenter')" title="Centro"><i class="bi bi-text-center"></i></button>
+            <button class="btn btn-sm btn-outline-dark" onclick="misOraciones.exec('justifyRight')" title="Derecha"><i class="bi bi-text-right"></i></button>
+            <button class="btn btn-sm btn-outline-dark" onclick="misOraciones.exec('justifyFull')" title="Justificado"><i class="bi bi-justify"></i></button>
+            <span class="vr mx-1"></span>
+            <button class="btn btn-sm btn-outline-dark" onclick="misOraciones.exec('formatBlock','blockquote')" title="Cita"><i class="bi bi-quote"></i></button>
+        </div>
+        <div id="mo-cuerpo" contenteditable="true" class="bg-white rounded shadow-sm p-3 mb-3"
+             style="min-height:45vh;outline:none;font-family:Georgia,serif;line-height:1.7"
+             placeholder="Pegá o escribí aquí la oración…"></div>
+        <div class="d-flex gap-2 mb-4">
+            <button class="btn btn-primary flex-fill py-2" onclick="misOraciones.guardar()"><i class="bi bi-check2 me-1"></i>Guardar oración</button>
+            <button class="btn btn-outline-secondary" onclick="misOraciones.cerrar()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Visor de oracion propia -->
+<div id="mo-visor" style="display:none;position:fixed;inset:0;z-index:2001;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:18px" onclick="if(event.target===this)misOraciones.cerrarVisor()">
+    <div class="bg-white rounded-4 shadow-lg p-4" style="max-width:640px;width:100%;max-height:85vh;overflow-y:auto">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <h4 id="mo-visor-titulo" class="prayer-title fw-bold mb-0"></h4>
+            <button class="btn-close" onclick="misOraciones.cerrarVisor()"></button>
+        </div>
+        <div id="mo-visor-cuerpo" style="font-family:Georgia,serif;line-height:1.8"></div>
+    </div>
+</div>
+<style>
+#mo-cuerpo:empty:before { content: attr(placeholder); color: #9aa5b1; }
+#mo-cuerpo blockquote { border-left: 4px solid #b22234; margin: .6em 0; padding: .3em 1em; color: #555; background: #faf6f0; font-style: italic; }
+</style>
+
+<script src="js/mis_oraciones.js"></script>
+
+<script>
+// ciclo de devociones al tocar la pildora: misericordia -> rosario -> nino -> misericordia
+document.addEventListener('click', function (e) {
+    var pill = e.target.closest('.step-indicator-fixed');
+    if (!pill) return;
+    var radios = Array.prototype.slice.call(document.querySelectorAll('input[name="devotion"]'));
+    if (!radios.length) return;
+    var actual = radios.findIndex(function (r) { return r.checked; });
+    var sig = radios[(actual + 1) % radios.length];
+    sig.checked = true;
+    sig.dispatchEvent(new Event('change', { bubbles: true }));
+    sig.click();
+});
+</script>
+<script>void 0;/*cicloDevociones*/</script>
+
+
+<div id="barra-progreso-devocion"><div class="relleno"></div></div>
+<script>
+// barra continua — avanza suave con el paso actual del devocionario
+(function () {
+    function pintar() {
+        try {
+            var rel = document.querySelector('#barra-progreso-devocion .relleno');
+            if (!rel) return;
+            var pasos = window.logicalStepsCount || 0;
+            var actual = typeof window.currentStepPublic === 'number' ? window.currentStepPublic : 0;
+            if (pasos > 0) rel.style.height = Math.min(100, Math.round(((actual + 1) / pasos) * 100)) + '%';
+        } catch (e) {}
+    }
+    setInterval(pintar, 800);
+})();
+</script>
+
 </body>
 </html>

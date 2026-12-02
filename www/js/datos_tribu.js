@@ -41,6 +41,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 <div class="d-flex flex-column gap-2 justify-content-center align-items-center small">
                     <a href="https://www.facebook.com/LaTribuDeLosLibres" target="_blank" class="text-decoration-none social-link fw-bold"><i class="bi bi-facebook me-2"></i>La Tribu de Los Libres</a>
                     <a href="https://latribu.top" target="_blank" class="text-decoration-none social-link fw-bold"><i class="bi bi-globe me-2"></i>latribu.top</a>
+                    <a href="javascript:void(0)" onclick="window.devConsole&&devConsole.abrir();return false" class="text-decoration-none social-link fw-bold"><i class="bi bi-terminal me-2"></i>consola</a>
                 </div>
             </div>
         `;

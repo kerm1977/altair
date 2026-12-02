@@ -29,6 +29,11 @@ let selectedMystery = localStorage.getItem('selected_mystery') || 'auto';
 
 let logicalSteps = generateSteps(currentDevotion);
 let currentStepIndex = 0;
+        // restaurar progreso propio de esta devocion si existia
+        try {
+            var _pp2 = JSON.parse(localStorage.getItem('progreso_por_devocion') || '{}');
+            if (typeof _pp2[currentDevotion] === 'number') currentStepIndex = _pp2[currentDevotion];
+        } catch (e) {}
 let beadPositions = [];
 
 // Elementos DOM
@@ -181,7 +186,13 @@ window.changeDevotion = function() {
     const checkedDevotion = document.querySelector('input[name="devotion"]:checked');
     if(!checkedDevotion) return;
     
-    currentDevotion = checkedDevotion.value;
+    // progresoPorDevocion: cada devocionario recuerda su paso
+        try {
+            var _pp = JSON.parse(localStorage.getItem('progreso_por_devocion') || '{}');
+            _pp[currentDevotion] = currentStepIndex;
+            localStorage.setItem('progreso_por_devocion', JSON.stringify(_pp));
+        } catch (e) {}
+        currentDevotion = checkedDevotion.value;
     window.currentDevotion = currentDevotion; // Actualizar para dibujo_decenario.js
     localStorage.setItem('selected_devotion', currentDevotion);
     
@@ -213,19 +224,61 @@ window.changeDevotion = function() {
     }
 
     updateProgressUI();
-    resetDecenario();
+
+    // modalContinuarProgreso: si esta devocion tenia avance guardado, preguntar
+    try {
+        var _pp3 = JSON.parse(localStorage.getItem('progreso_por_devocion') || '{}');
+        var _guardado = _pp3[currentDevotion];
+        if (typeof _guardado === 'number' && _guardado > 0) {
+            var _ov = document.createElement('div');
+            _ov.style.cssText = 'position:fixed;inset:0;z-index:2200;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+            _ov.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px;max-width:330px;width:100%;text-align:center;box-shadow:0 10px 34px rgba(0,0,0,.3)">' +
+                '<div style="font-size:1rem;font-weight:700;color:#212529;margin-bottom:8px">Progreso guardado</div>' +
+                '<div style="font-size:.9rem;color:#495057;margin-bottom:16px;line-height:1.5">Tenías un avance en este devocionario. ¿Querés continuar donde quedaste o empezar desde cero?</div>' +
+                '<div style="display:flex;flex-direction:column;gap:8px">' +
+                '<button data-x="cont" style="padding:10px;border:none;border-radius:10px;background:#0d6efd;color:#fff;font-weight:700;cursor:pointer">Continuar mi progreso</button>' +
+                '<button data-x="cero" style="padding:10px;border:1px solid #ced4da;border-radius:10px;background:#fff;color:#495057;cursor:pointer">Empezar desde cero</button>' +
+                '</div></div>';
+            document.body.appendChild(_ov);
+            _ov.querySelector('[data-x=cont]').onclick = function () {
+                _ov.remove();
+                currentStepIndex = _guardado;
+                window.currentStepPublic = currentStepIndex;
+                updateUI();
+                resetDecenario();
+            };
+            _ov.querySelector('[data-x=cero]').onclick = function () {
+                _ov.remove();
+                delete _pp3[currentDevotion];
+                localStorage.setItem('progreso_por_devocion', JSON.stringify(_pp3));
+                resetDecenario();
+            };
+        } else {
+            resetDecenario();
+        }
+    } catch (e) { resetDecenario(); }
 };
+
+// exposicion publica para la barra de progreso
+window.currentStepPublic = currentStepIndex;
+window.logicalStepsCount = logicalSteps.length;
 
 function updateUI() {
     if (!prayerCardContent || !logicalSteps.length) return;
 
     prayerCardContent.style.opacity = '0';
     const step = logicalSteps[currentStepIndex];
+    window.currentStepPublic = currentStepIndex;
+    window.logicalStepsCount = logicalSteps.length;
 
     setTimeout(() => {
         if(prayerTitle) prayerTitle.textContent = step.title;
         if(prayerText) prayerText.innerHTML = step.text; 
-        if(stepBadge) stepBadge.textContent = step.badge;
+        if(stepBadge) {
+            var nombreDev = currentDevotion === 'misericordia' ? 'Misericordia' : (currentDevotion === 'rosario' ? 'Rosario' : 'Niño Jesús');
+            stepBadge.textContent = nombreDev;
+        }
+        document.body.dataset.devocion = currentDevotion;
         
         if (step.fullText) {
             if(btnSidebarRead) btnSidebarRead.classList.remove('prayer-btn-hidden', 'd-none');

@@ -7,8 +7,8 @@
 import json, os, sqlite3, time
 from flask import Flask, request, jsonify
 
-APP_PORT = int(os.environ.get('SYNC_PORT', '9900'))
-APP_TOKEN = os.environ.get('APP_TOKEN', '__APP_TOKEN__')
+APP_PORT = int(os.environ.get('SYNC_PORT', '19706'))
+APP_TOKEN = os.environ.get('APP_TOKEN', 'eca4c36007a74420b67530172a3105f4313a6f27a0c1424b')
 DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'appdata.db')
 
 app = Flask(__name__)
@@ -34,7 +34,7 @@ def cors(r):
     return r
 
 def _token_ok():
-    if not APP_TOKEN or APP_TOKEN == '__APP_TOKEN__':
+    if not APP_TOKEN or APP_TOKEN == 'eca4c36007a74420b67530172a3105f4313a6f27a0c1424b':
         return True
     return request.headers.get('X-App-Token', '') == APP_TOKEN
 
@@ -123,8 +123,8 @@ def notif_leida():
 # API v1 de La Matriz — el contrato sagrado de comunicacion entre apps.
 # Las apps html/apk la sirven desde su sync server: mismo idioma que las flask.
 # ==============================================================================
-APP_NOMBRE_V1 = os.environ.get('APP_NOMBRE', '__APP_NOMBRE__')
-APP_ID_V1 = os.environ.get('APP_ID', '__APP_ID__')
+APP_NOMBRE_V1 = os.environ.get('APP_NOMBRE', 'TABLAMAGICA')
+APP_ID_V1 = os.environ.get('APP_ID', 'app-86100720')
 ARRANQUE_V1 = time.time()
 
 @app.route('/api/v1/estado', methods=['GET', 'OPTIONS'])

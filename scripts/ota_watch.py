@@ -1,4 +1,4 @@
-# OTA watcher — vigila www/, sirve bundle.zip en :8891 y al cambiar avisa al
+# OTA watcher — vigila www/, sirve bundle.zip en :18706 y al cambiar avisa al
 # telefono (POST {url,checksum} a :8890/ota); la app descarga y aplica con
 # Capgo updater (el checksum SHA-256 es OBLIGATORIO) + modal con el sello.
 # Uso: python scripts\ota_watch.py            (descubre el telefono)
@@ -20,7 +20,7 @@ else:
 WWW = os.path.join(ROOT, 'www')
 SKIP = {'builtin'}
 PORT_TEL = 8890                       # TribalFtpPlugin del telefono (CotizacionesPro)
-PORT_SRV = 8891                       # este servidor de bundle
+PORT_SRV = 18706                       # este servidor de bundle
 IPCACHE = os.path.join(ROOT, 'scripts', '.ota_ip')
 LOGDIR = os.path.join(ROOT, 'logs')
 LOGFILE = os.path.join(LOGDIR, 'phone.log')
@@ -83,6 +83,20 @@ class H(BaseHTTPRequestHandler):
             self.send_response(200); self.end_headers()
             self.wfile.write(b'CotizacionesPro OTA')
     def do_POST(self):
+        if self.path == '/dbbackup':
+            try:
+                n = int(self.headers.get('Content-Length') or 0)
+                data = self.rfile.read(n)
+                outdir = os.path.join(ROOT, 'backups')
+                os.makedirs(outdir, exist_ok=True)
+                with open(os.path.join(outdir, 'tablamagica.db'), 'wb') as f: f.write(data)
+                stamp = time.strftime('%Y%m%d_%H%M%S')
+                with open(os.path.join(outdir, 'tablamagica_' + stamp + '.db'), 'wb') as f: f.write(data)
+                print('  respaldo sqlite: %d KB' % (len(data)//1024), flush=True)
+                self.send_response(200); self.end_headers(); self.wfile.write(b'ok')
+            except Exception as e:
+                self.send_response(500); self.end_headers(); self.wfile.write(str(e).encode())
+            return
         if self.path == '/log':                # consola remota del telefono
             try:
                 n = int(self.headers.get('Content-Length') or 0)

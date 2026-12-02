@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WWW = os.path.join(ROOT, 'www')
 SKIP = {'builtin'}
-PORT = 8891
+PORT = 18706
 
 def _ip_lan():
     try:

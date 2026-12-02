@@ -131,6 +131,7 @@
     <div class="step-indicator-fixed badge text-secondary px-4 py-2 rounded-pill fs-6 shadow-sm">
         <i class="bi bi-bookmark-fill text-danger me-1" id="badge-icon"></i> 
         <span id="step-badge" class="fw-bold text-dark">Inicio</span>
+        <i id="icono-musica" class="bi bi-music-note-beamed ms-2 text-danger" style="cursor:pointer" title="Música"></i>
     </div>
 
     <!-- Container Principal -->
@@ -867,6 +868,41 @@ document.addEventListener('click', function (e) {
     }
     setInterval(pintar, 800);
 })();
+</script>
+
+
+<!-- Modal de musica: buscar o elegir del historial -->
+<div id="musica-modal" style="display:none;position:fixed;inset:0;z-index:2150;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:18px" onclick="if(event.target===this)musicaApp.cerrar()">
+    <div class="bg-white rounded-4 shadow-lg p-3" style="max-width:420px;width:100%;max-height:80vh;overflow-y:auto">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-music-note-beamed me-1 text-danger"></i> Música</h5>
+            <button class="btn-close" onclick="musicaApp.cerrar()"></button>
+        </div>
+        <button class="btn btn-outline-danger btn-custom w-100 py-2 mb-3" onclick="musicaApp.buscarArchivo()">
+            <i class="bi bi-folder2-open me-1"></i> Buscar canción en el dispositivo
+        </button>
+        <h6 class="fw-bold small text-secondary mb-2">Historial de música</h6>
+        <div id="musica-lista"></div>
+    </div>
+</div>
+
+<!-- mini reproductor flotante -->
+<div id="musica-player" style="display:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:2140;background:#fff;border-radius:25px;box-shadow:0 6px 22px rgba(0,0,0,.25);padding:8px 16px;align-items:center;gap:10px;max-width:92%">
+    <i class="bi bi-music-note text-danger"></i>
+    <span id="musica-sonando" class="small text-truncate" style="max-width:200px"></span>
+    <button class="btn btn-sm btn-outline-danger rounded-circle" onclick="musicaApp.detener()" title="Detener"><i class="bi bi-stop-fill"></i></button>
+</div>
+
+<script src="js/musica.js"></script>
+
+<script>
+document.addEventListener('click', function (e) {
+    if (e.target.closest('#icono-musica')) {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        musicaApp.abrir();
+    }
+}, true);
 </script>
 
 </body>

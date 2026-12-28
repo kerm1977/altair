@@ -250,3 +250,17 @@ El celular descomprime el .zip en una carpeta secreta.
 El celular "cambia los rieles" apuntando a la nueva carpeta.
 
 La app se reinicia sola y muestra la magia.
+
+## Compilación del APK (verificado 2026-12-27)
+
+1. `npm install --legacy-peer-deps` (las dependencias mezclan Capacitor 6 con plugins v8 — sin ese flag npm falla con ERESOLVE)
+2. `npx cap sync android`
+3. Compilar con el JDK 21 de la matriz: el módulo `android/app/build.gradle` debe llevar
+   `sourceCompatibility/targetCompatibility JavaVersion.VERSION_21` y `languageVersion = JavaLanguageVersion.of(21)`
+   porque los plugins v8 (status-bar, capgo-updater) exigen Java 21 mientras Capacitor 6 pide 17 —
+   con toolchain 17 el build muere con "invalid source release: 21"
+4. `android/gradle.properties` debe tener `org.gradle.java.home=C:/Users/MINIOS/Documents/appfactory/tools/jdk`
+   (cuidado: el archivo debe terminar en salto de línea o la propiedad se concatena y no se aplica)
+5. `gradlew.bat assembleDebug` con GRADLE_USER_HOME apuntando a `appfactory/tools/gradlehome`
+
+Resultado verificado: APK de 51.7 MB (antes 72 MB — el aligeramiento de www también aligeró el paquete).

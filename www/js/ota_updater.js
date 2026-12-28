@@ -1,41 +1,74 @@
 // ==============================================================================
 // ARCHIVO: www/js/ota_updater.js
 // ROL: Sistema de Actualizaciones Automáticas (OTA) interactivo
+// CANAL: el de la matriz AppFactory — ota_watch.py sirve /bundle.zip y /stamp.json
+// en la PC y empuja por TribalFtp. SQLite es la unica base de datos;
+// PocketBase quedo extirpado (reconstruido por orden literal Kenneth 2026-12-27)
 // ==============================================================================
 
 let globalUpdateData = null;
+
+// ---------------- utilidades del canal matriz ----------------
+function otaUrlGuardada() {
+    try { return localStorage.getItem('af_ota_url'); } catch (e) { return null; }
+}
+function otaBaseDe(url) {
+    return String(url || '').replace(/\/bundle\.zip.*$/, '');
+}
+function otaUpdater() {
+    return window.Capacitor && window.Capacitor.Plugins &&
+        window.Capacitor.Plugins.CapacitorUpdater;
+}
+
+// Consulta el sello del PC: el mismo /stamp.json que vigila ota.js
+async function consultarSelloPC() {
+    const url = otaUrlGuardada();
+    if (!url) return null;
+    const base = otaBaseDe(url);
+    const H = window.Capacitor && window.Capacitor.Plugins &&
+        window.Capacitor.Plugins.CapacitorHttp;
+    // en la app nativa se usa CapacitorHttp (atraviesa sin CORS); en navegador, fetch
+    if (H && H.get) {
+        const r = await H.get({ url: base + '/stamp.json' });
+        let d = r && r.data;
+        if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { d = null; } }
+        return d;
+    }
+    const r = await fetch(base + '/stamp.json');
+    if (!r.ok) throw new Error('stamp inalcanzable');
+    return await r.json();
+}
 
 async function verificarActualizacionesOTA() {
     const btnCheck = document.getElementById('btn-check-update');
     const iconCheck = document.getElementById('icon-check-update');
     const textCheck = document.getElementById('text-check-update');
     const badgeUpdate = document.getElementById('badge-update-available');
-    
+
     try {
-        // 1. EL ANTÍDOTO AL BUCLE: Notificar a Capacitor inmediatamente que la app arrancó bien
-        // Si no hacemos esto, el sistema asume que la actualización dañó la app y hace ROLLBACK.
-        if (typeof Capacitor !== 'undefined' && Capacitor.Plugins.CapacitorUpdater) {
+        // 1. EL ANTIDOTO AL BUCLE: notificar que la app arranco bien (anti-rollback)
+        if (otaUpdater()) {
             try {
                 await Capacitor.Plugins.CapacitorUpdater.notifyAppReady();
                 console.log("✅ App viva y lista. Rollback de seguridad desactivado.");
-            } catch(e) {
+            } catch (e) {
                 console.warn("No se requirió notificar notifyAppReady:", e);
             }
         }
 
         if (!btnCheck) return;
 
-        // 2. Verificar si acabamos de actualizar exitosamente (Mensaje de Éxito Flotante)
+        // 2. Mensaje de exito si acabamos de actualizar
         const justUpdatedVersion = localStorage.getItem('just_updated');
         if (justUpdatedVersion) {
             localStorage.removeItem('just_updated');
-            
+
             const exitoDiv = document.createElement('div');
             exitoDiv.className = 'position-fixed top-0 start-50 translate-middle-x mt-4 bg-success text-white px-4 py-3 rounded shadow-lg text-center fw-bold';
             exitoDiv.style.zIndex = "9999";
             exitoDiv.innerHTML = `<i class="bi bi-check-circle-fill fs-4 d-block mb-1"></i> ¡Éxito!<br>La versión ${justUpdatedVersion} se instaló correctamente.`;
             document.body.appendChild(exitoDiv);
-            
+
             setTimeout(() => {
                 exitoDiv.style.transition = "opacity 0.8s ease";
                 exitoDiv.style.opacity = "0";
@@ -43,60 +76,66 @@ async function verificarActualizacionesOTA() {
             }, 5000);
         }
 
-        if (typeof Capacitor === 'undefined' || !Capacitor.Plugins.CapacitorUpdater) {
+        if (!otaUpdater()) {
             btnCheck.disabled = true;
             textCheck.innerText = "Solo en App Móvil";
             iconCheck.className = 'bi bi-phone';
             return;
         }
 
-        const baseUrl = typeof POCKETBASE_URL !== 'undefined' ? POCKETBASE_URL : 'http://127.0.0.1:8090/api';
-        const url = `${baseUrl}/collections/ota_updates/records?filter=(activa=true)&perPage=1`;
-        
-        const respuesta = await fetch(url);
-        if (!respuesta.ok) throw new Error("No se pudo conectar al servidor OTA.");
-
-        const datos = await respuesta.json();
-
-        if (datos.items && datos.items.length > 0) {
-            const ultimaActualizacion = datos.items[0];
-            const versionServidor = ultimaActualizacion.version.trim();
-
-            // 3. Leer la versión real instalada reportada por el motor nativo del celular
-            let versionLocal = localStorage.getItem('installed_version') || '0.0.0';
-            try {
-                const estado = await Capacitor.Plugins.CapacitorUpdater.current();
-                if (estado && estado.bundle && estado.bundle !== 'builtin') {
-                    versionLocal = estado.bundle.trim();
-                    localStorage.setItem('installed_version', versionLocal);
-                }
-            } catch(e) {
-                console.warn("No se pudo leer el estado interno de CapacitorUpdater", e);
-            }
-
-            // 4. Comparar: ¿Necesitamos actualizar?
-            if (versionServidor !== versionLocal) {
-                globalUpdateData = ultimaActualizacion;
-                
-                btnCheck.disabled = false;
-                btnCheck.classList.replace('btn-outline-dark', 'btn-success');
-                iconCheck.className = 'bi bi-cloud-arrow-down-fill text-white';
-                textCheck.innerText = `¡Instalar versión ${versionServidor}!`;
-                
-                // Configurar el botón de Ajustes para que abra el Modal Gigante
-                btnCheck.setAttribute('data-bs-toggle', 'modal');
-                btnCheck.setAttribute('data-bs-target', '#updateAppModal');
-                
-                if (badgeUpdate) badgeUpdate.classList.remove('d-none');
-                return;
-            }
+        // 3. El canal matriz necesita la URL del PC (llega por push TribalFtp o sello manual)
+        const urlBundle = otaUrlGuardada();
+        if (!urlBundle) {
+            btnCheck.disabled = true;
+            iconCheck.className = 'bi bi-broadcast-pin text-secondary';
+            textCheck.innerText = "Esperando canal de la PC";
+            if (badgeUpdate) badgeUpdate.classList.add('d-none');
+            return;
         }
 
-        // 5. SI LLEGA AQUÍ: LA APP YA ESTÁ ACTUALIZADA
+        // 4. Consultar el sello del PC: version disponible = sello del bundle servido
+        const sello = await consultarSelloPC();
+        if (!sello || !sello.ts) throw new Error("El PC no tiene un paquete OTA servido.");
+
+        const versionServidor = String(sello.ts).trim();
+
+        // 5. Version real instalada segun el motor nativo del celular
+        let versionLocal = localStorage.getItem('installed_version') || '0.0.0';
+        try {
+            const estado = await Capacitor.Plugins.CapacitorUpdater.current();
+            if (estado && estado.bundle && estado.bundle !== 'builtin') {
+                versionLocal = estado.bundle.trim();
+                localStorage.setItem('installed_version', versionLocal);
+            }
+        } catch (e) {
+            console.warn("No se pudo leer el estado interno de CapacitorUpdater", e);
+        }
+
+        // 6. Comparar: hay version nueva en la PC?
+        if (versionServidor !== versionLocal) {
+            globalUpdateData = {
+                version: versionServidor,
+                url: urlBundle,
+                sha: sello.sha || ''
+            };
+
+            btnCheck.disabled = false;
+            btnCheck.classList.replace('btn-outline-dark', 'btn-success');
+            iconCheck.className = 'bi bi-cloud-arrow-down-fill text-white';
+            textCheck.innerText = `¡Instalar versión ${versionServidor}!`;
+
+            btnCheck.setAttribute('data-bs-toggle', 'modal');
+            btnCheck.setAttribute('data-bs-target', '#updateAppModal');
+
+            if (badgeUpdate) badgeUpdate.classList.remove('d-none');
+            return;
+        }
+
+        // 7. Ya esta al dia
         btnCheck.disabled = true;
         btnCheck.classList.remove('btn-success');
         btnCheck.classList.add('btn-outline-dark');
-        btnCheck.removeAttribute('data-bs-toggle'); 
+        btnCheck.removeAttribute('data-bs-toggle');
         btnCheck.removeAttribute('data-bs-target');
         iconCheck.className = 'bi bi-check-circle-fill text-success';
         textCheck.innerText = "App actualizada al día";
@@ -123,13 +162,12 @@ async function descargarActualizacionDirecta() {
     const progressBar = document.getElementById('update-progress-bar');
     const progressText = document.getElementById('update-progress-text');
 
-    // Bloquear UI para evitar dobles clics y mostrar preparación
     if (btnCheck) btnCheck.disabled = true;
     if (btnDownloadModal) {
         btnDownloadModal.disabled = true;
         btnDownloadModal.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Procesando...`;
     }
-    if (btnLater) btnLater.classList.add('d-none'); 
+    if (btnLater) btnLater.classList.add('d-none');
     if (progressContainer) progressContainer.classList.remove('d-none');
     if (progressBar) {
         progressBar.style.width = '0%';
@@ -140,12 +178,10 @@ async function descargarActualizacionDirecta() {
 
     try {
         const CapacitorUpdater = Capacitor.Plugins.CapacitorUpdater;
-        
-        // CORRECCIÓN MATEMÁTICA: ESCUCHADOR DE LA BARRA DE PROGRESO (0 a 100)
+
         CapacitorUpdater.addListener('download', (info) => {
-            // Ya no multiplicamos por 100, la librería nativa entrega del 0 al 100 directo.
             const porcentaje = Math.min(100, Math.max(0, Math.round(info.percent))) || 0;
-            
+
             if (progressBar) {
                 progressBar.style.width = `${porcentaje}%`;
                 progressBar.innerText = `${porcentaje}%`;
@@ -155,18 +191,15 @@ async function descargarActualizacionDirecta() {
             }
         });
 
-        const baseUrl = typeof POCKETBASE_URL !== 'undefined' ? POCKETBASE_URL.replace('/api', '') : 'http://127.0.0.1:8090';
-        const urlDescarga = `${baseUrl}/api/files/ota_updates/${globalUpdateData.id}/${globalUpdateData.archivo_zip}`;
+        // el bundle lo sirve ota_watch.py de la matriz en la PC
+        if (progressText) progressText.innerText = "Conectando con la PC...";
 
-        if (progressText) progressText.innerText = "Conectando al servidor...";
-
-        // Iniciar la descarga real
         const versionDescargada = await CapacitorUpdater.download({
-            url: urlDescarga,
-            version: globalUpdateData.version.trim()
+            url: globalUpdateData.url,
+            version: globalUpdateData.version,
+            checksum: globalUpdateData.sha || ''
         });
 
-        // Preparando para instalar
         if (progressText) progressText.innerText = "¡Descarga completa! Instalando...";
         if (progressBar) {
             progressBar.classList.remove('progress-bar-animated');
@@ -174,33 +207,30 @@ async function descargarActualizacionDirecta() {
             progressBar.innerText = "100%";
         }
 
-        // GUARDAMOS EL REGISTRO
-        localStorage.setItem('installed_version', globalUpdateData.version.trim());
-        localStorage.setItem('just_updated', globalUpdateData.version.trim());
+        localStorage.setItem('installed_version', globalUpdateData.version);
+        localStorage.setItem('just_updated', globalUpdateData.version);
 
-        // Set e instala (Esto reiniciará la App y aplicará los cambios)
         await CapacitorUpdater.set({ id: versionDescargada.id });
-        
+
     } catch (err) {
         console.error("Error al actualizar:", err);
         if (btnDownloadModal) {
             btnDownloadModal.disabled = false;
             btnDownloadModal.innerHTML = `<i class="bi bi-arrow-repeat me-1"></i> Reintentar Descarga`;
         }
-        if (progressText) progressText.innerText = "Fallo en la descarga. Revisa tu conexión a internet.";
+        if (progressText) progressText.innerText = "Fallo en la descarga. Revisa que la PC esté en la misma red WiFi.";
         if (progressBar) progressBar.classList.replace('bg-success', 'bg-danger');
         if (btnLater) btnLater.classList.remove('d-none');
     }
 }
 
-// Exponer la función para poder llamarla desde el HTML
+// Exponer la funcion para poder llamarla desde el HTML
 window.descargarActualizacionDirecta = descargarActualizacionDirecta;
 
-// EJECUCIÓN SEGURA: Usar DOMContentLoaded asegura que la app evite el Rollback al arrancar
+// EJECUCION SEGURA: DOMContentLoaded asegura que la app evite el Rollback al arrancar
 document.addEventListener('DOMContentLoaded', () => {
     verificarActualizacionesOTA();
-    
-    // Conectar dinámicamente el botón del Modal Gigante a la función de descarga
+
     const btnDescargaModal = document.getElementById('btn-download-update');
     if (btnDescargaModal) {
         const nuevoBtn = btnDescargaModal.cloneNode(true);
@@ -209,7 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-// Respaldo de inicialización
+// Respaldo de inicializacion
 document.addEventListener('deviceready', () => {
     verificarActualizacionesOTA();
 }, false);

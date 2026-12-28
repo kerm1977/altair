@@ -102,7 +102,7 @@ window.forzarConexionPB = async function() {
         console.error("Error intentando conectar con SQLite:", e);
         errorDiv.innerText = "No se pudo conectar con la base de datos SQLite de esta PC.";
         errorDiv.classList.remove('d-none');
-    } finally {    } finally {
+    } finally {
         btn.disabled = false;
         btn.innerHTML = `<i class="bi bi-plug-fill me-2"></i> Forzar Conexión`;
     }

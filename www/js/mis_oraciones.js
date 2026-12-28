@@ -1,10 +1,68 @@
 // mis_oraciones.js — oraciones propias del usuario con mini-editor WYSIWYG
+// persistencia dual: cache local instantaneo + SQLite del sync server de la matriz
+// para que ninguna oracion se pierda jamas (orden literal Kenneth 2026-12-27)
 (function () {
     var LS_KEY = 'mis_oraciones_v1';
+    var SYNC = 'http://127.0.0.1:19706';
     function cargar() {
         try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { return []; }
     }
     function guardarTodas(lista) { localStorage.setItem(LS_KEY, JSON.stringify(lista)); }
+    function asegurarIds(lista) {
+        var cambio = false;
+        lista.forEach(function (o) {
+            if (!o.id) { o.id = 'or' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); cambio = true; }
+        });
+        if (cambio) guardarTodas(lista);
+        return lista;
+    }
+    // ---- capa SQLite: el servidor sync de la matriz es la preservacion durable ----
+    function syncPut(oracion) {
+        try {
+            fetch(SYNC + '/api/sync/put', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ store: 'oraciones', id: oracion.id, data: oracion })
+            }).catch(function () {});
+        } catch (e) {}
+    }
+    function syncDel(id) {
+        try {
+            fetch(SYNC + '/api/sync/del', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ store: 'oraciones', id: id })
+            }).catch(function () {});
+        } catch (e) {}
+    }
+    function sincronizarDesdeServidor() {
+        // al arrancar: si el SQLite de la PC tiene oraciones, ese es el respaldo canonico —
+        // se fusionan con las locales sin perder ninguna de los dos lados
+        try {
+            fetch(SYNC + '/api/sync/all', { method: 'GET' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (dato) {
+                    if (!dato || !dato.oraciones) return;
+                    var remotas = Object.keys(dato.oraciones).map(function (k) { return dato.oraciones[k]; });
+                    if (!remotas.length) return;
+                    var locales = asegurarIds(cargar());
+                    var porId = {};
+                    locales.forEach(function (o) { if (o.id) porId[o.id] = o; });
+                    var fusion = [];
+                    var usados = {};
+                    remotas.forEach(function (o) {
+                        if (o && o.id) { fusion.push(o); usados[o.id] = true; }
+                    });
+                    locales.forEach(function (o) {
+                        if (o.id && !usados[o.id]) {
+                            fusion.push(o);
+                            syncPut(o); // la local que el servidor no tenia: subirla al respaldo
+                        }
+                    });
+                    guardarTodas(fusion);
+                    pintarLista();
+                })
+                .catch(function () { /* sin servidor: el cache local manda, nada se pierde */ });
+        } catch (e) {}
+    }
     function exec(cmd, val) {
         document.execCommand(cmd, false, val || null);
         document.getElementById('mo-cuerpo').focus();
@@ -32,11 +90,18 @@
         var desc = document.getElementById('mo-desc').value.trim();
         var cuerpo = document.getElementById('mo-cuerpo').innerHTML.trim();
         if (!titulo || !cuerpo) { alertaMo('Falta el título o el contenido de la oración.'); return; }
-        var lista = cargar();
+        var lista = asegurarIds(cargar());
         var idx = document.getElementById('mo-editando').value;
-        if (idx !== '' && lista[idx]) lista[idx] = { titulo: titulo, desc: desc, cuerpo: cuerpo };
-        else lista.push({ titulo: titulo, desc: desc, cuerpo: cuerpo });
+        var guardada;
+        if (idx !== '' && lista[idx]) {
+            lista[idx] = { id: lista[idx].id, titulo: titulo, desc: desc, cuerpo: cuerpo };
+            guardada = lista[idx];
+        } else {
+            guardada = { id: 'or' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), titulo: titulo, desc: desc, cuerpo: cuerpo };
+            lista.push(guardada);
+        }
         guardarTodas(lista);
+        syncPut(guardada);
         cerrarEditor();
         pintarLista();
     }
@@ -59,8 +124,10 @@
             confirmarMo('La oración se borrará permanentemente y no se puede recuperar. ¿Confirmás? <b>(confirmación 2 de 3)</b>', function () {
                 confirmarMo('<b>Última confirmación (3 de 3)</b><br>¿Eliminar definitivamente esta oración?', function () {
                     var lista = cargar();
+                    var victima = lista[i];
                     lista.splice(i, 1);
                     guardarTodas(lista);
+                    if (victima && victima.id) syncDel(victima.id);
                     pintarLista();
                 });
             });
@@ -109,5 +176,8 @@
         pintar: pintarLista, exec: exec,
         cerrarVisor: function () { document.getElementById('mo-visor').style.display = 'none'; }
     };
-    document.addEventListener('DOMContentLoaded', pintarLista);
+    document.addEventListener('DOMContentLoaded', function () {
+        pintarLista();
+        sincronizarDesdeServidor();
+    });
 })();

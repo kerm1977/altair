@@ -13,7 +13,12 @@
     var KEY = 'af_ota_url';
     var SEEN = 'af_ota_seen';
 
-    function L(m) { try { console.log('[OTA] ' + m); } catch (e) {} }
+    var ES_NATIVO = !!(window.Capacitor && window.Capacitor.Plugins);
+    function L(m) {
+        // en navegador el OTA no aplica: consola limpia (orden Kenneth 2026-12-27)
+        if (!ES_NATIVO) return;
+        try { console.log('[OTA] ' + m); } catch (e) {}
+    }
     function UP() {
         return window.Capacitor && window.Capacitor.Plugins &&
             window.Capacitor.Plugins.CapacitorUpdater;

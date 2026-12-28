@@ -4,4 +4,4 @@
 	
 
 /*FUENTES*/
-@import url('../webfonts/css/all.min.css');
+/* fontawesome removido: no se usa ninguna clase fa-* en la app (el import daba 404) */

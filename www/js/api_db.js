@@ -9,7 +9,7 @@ console.log("🚀 Iniciando api_db.js...");
 const APP_SLUG = "LaTribu"; 
 
 // --- INTERRUPTOR DE ENTORNO ---
-const ESTOY_EN_LOCAL = false; // <-- false = Usa el túnel global de Tailscale
+const ESTOY_EN_LOCAL = true; // <-- true = PocketBase local en la PC (Tailscale desactivado por orden de Kenneth 2026-12-27)
 
 // ==============================================================================
 // 🎯 EL SEÑUELO: Esta variable solo existe para que 'configurar_proyecto.js' 

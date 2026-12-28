@@ -1,53 +1,62 @@
 // ==============================================================================
 // ARCHIVO: www/js/api_db.js
-// ROL: Controlador de API y Sesiones (Frontend)
+// ROL: Controlador de API y Sesiones (Frontend) — SQLite UNICA base de datos
+// PocketBase extirpado por completo (orden literal Kenneth 2026-12-27):
+// la persistencia vive en el servidor sync de la matriz (SQLite real, puerto 19706)
 // ==============================================================================
 
-console.log("🚀 Iniciando api_db.js...");
+console.log("🚀 Iniciando api_db.js (modo SQLite exclusivo)...");
 
-// 1. CONFIGURACIÓN BASE
-const APP_SLUG = "LaTribu"; 
-
-// --- INTERRUPTOR DE ENTORNO ---
-const ESTOY_EN_LOCAL = true; // <-- true = PocketBase local en la PC (Tailscale desactivado por orden de Kenneth 2026-12-27)
-
-// ==============================================================================
-// 🎯 EL SEÑUELO: Esta variable solo existe para que 'configurar_proyecto.js' 
-// la lea, la modifique y no explote (No la usamos en las peticiones reales).
-// ==============================================================================
-const API_URL = ESTOY_EN_LOCAL 
-    ? `http://127.0.0.1:8090/api/${APP_SLUG}` 
-    : `https://kenth1977.pythonanywhere.com/api/${APP_SLUG}`;
-
-// ==============================================================================
-// 🚀 LA URL REAL: Esta es la que realmente usará tu App para hablar con PocketBase
-// ==============================================================================
-const POCKETBASE_URL = ESTOY_EN_LOCAL 
-    ? `http://127.0.0.1:8090/api` 
-    : `https://desktop-71uhcug.tailb81e5f.ts.net:8443/api`; // <-- CORREGIDO: Añadido puerto :8443
-
-console.log(`🌍 Entorno configurado (Real) apuntando a: ${POCKETBASE_URL}`);
+// La base de datos unica: el sync server SQLite de la PC.
+// En el telefono (Capacitor) la sesion vive solo en el dispositivo.
+const SYNC_URL = 'http://127.0.0.1:19706';
+// Variable de compatibilidad: el chequeador de conexion la usa para el latido
+const POCKETBASE_URL = SYNC_URL;
 
 const apiDb = {
+
     // ==========================================
-    // GESTIÓN DE SESIONES (JWT / LOCAL)
+    // NUCLEO SQLite: lectura y escritura de documentos
     // ==========================================
-    
-    guardarSesion: function(token, usuario) {
+
+    _leerTodo: async function () {
+        const r = await fetch(SYNC_URL + '/api/sync/all');
+        if (!r.ok) throw new Error('sync no responde');
+        return await r.json();
+    },
+
+    _poner: async function (store, id, data) {
+        await fetch(SYNC_URL + '/api/sync/put', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ store: store, id: id, data: data })
+        });
+    },
+
+    _sha256: async function (texto) {
+        const data = new TextEncoder().encode(texto);
+        const buf = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    },
+
+    // ==========================================
+    // GESTION DE SESIONES
+    // ==========================================
+
+    guardarSesion: function (token, usuario) {
         localStorage.setItem('jwt_token', token);
         localStorage.setItem('usuario', JSON.stringify(usuario));
     },
 
-    obtenerToken: function() {
+    obtenerToken: function () {
         return localStorage.getItem('jwt_token');
     },
 
-    obtenerUsuario: function() {
+    obtenerUsuario: function () {
         const usu = localStorage.getItem('usuario');
         return usu ? JSON.parse(usu) : null;
     },
 
-    cerrarSesion: function() {
+    cerrarSesion: function () {
         localStorage.removeItem('jwt_token');
         localStorage.removeItem('usuario');
         if (typeof window.cargarVista === 'function') {
@@ -57,112 +66,80 @@ const apiDb = {
         }
     },
 
-    estaAutenticado: function() {
+    estaAutenticado: function () {
         return this.obtenerToken() !== null || localStorage.getItem('usuario') !== null;
     },
 
     // ==========================================
-    // NÚCLEO DE PETICIONES (FETCH WRAPPER)
+    // AUTENTICACION SQLite
     // ==========================================
 
-    fetchProtegido: async function(endpoint, opciones = {}) {
-        const token = this.obtenerToken();
-        
-        const headers = {
-            'Content-Type': 'application/json',
-            ...(opciones.headers || {})
-        };
-
-        if (token) {
-            headers['Authorization'] = `Bearer ${token}`;
-        }
-
-        const config = { ...opciones, headers };
-
+    login: async function (email, password) {
         try {
-            // Usamos directamente la URL real de PocketBase/Tailscale
-            const respuesta = await fetch(`${POCKETBASE_URL}${endpoint}`, config);
-            
-            if (respuesta.status === 401) {
-                console.warn("Sesión expirada o token inválido.");
-                this.cerrarSesion();
-                return { status: 'error', error: 'Sesión expirada. Por favor, inicia sesión nuevamente.' };
+            const hash = await this._sha256(password);
+            const todo = await this._leerTodo();
+            const usuarios = (todo && todo.usuarios) || {};
+            const doc = usuarios[email];
+            if (!doc) {
+                return { exito: false, error: 'No existe una cuenta con ese correo.' };
             }
-
-            return await respuesta.json();
+            if (doc.passHash !== hash) {
+                return { exito: false, error: 'Contraseña incorrecta.' };
+            }
+            if (doc.estado === 'inactivo') {
+                return { exito: false, error: 'Tu cuenta está inactiva o bloqueada.' };
+            }
+            const token = 'sqlite-' + Date.now().toString(36);
+            this.guardarSesion(token, doc);
+            return { exito: true, usuario: doc };
         } catch (error) {
-            console.error(`Error en la petición a ${endpoint}:`, error);
-            throw error;
+            // sin servidor sync disponible: sesion local de emergencia si ya existia
+            const previo = this.obtenerUsuario();
+            if (previo && previo.email === email) {
+                const hash = await this._sha256(password);
+                if (previo.passHash === hash) {
+                    return { exito: true, usuario: previo };
+                }
+            }
+            return { exito: false, error: 'La base de datos SQLite no está disponible.' };
+        }
+    },
+
+    registro: async function (nombre, email, password) {
+        try {
+            const todo = await this._leerTodo();
+            const usuarios = (todo && todo.usuarios) || {};
+            if (usuarios[email]) {
+                return { exito: false, error: 'Ese correo ya tiene una cuenta.' };
+            }
+            const hash = await this._sha256(password);
+            const doc = {
+                email: email, nombre: nombre, passHash: hash,
+                estado: 'activo', creado: new Date().toISOString()
+            };
+            await this._poner('usuarios', email, doc);
+            return await this.login(email, password);
+        } catch (error) {
+            return { exito: false, error: 'La base de datos SQLite no está disponible.' };
         }
     },
 
     // ==========================================
-    // FUNCIONES DE AUTENTICACIÓN (API POCKETBASE)
+    // BIOMETRIA NATIVA (Huella / FaceID) — solo en el APK
     // ==========================================
 
-    login: async function(email, password) {
-        try {
-            // PocketBase usa esta ruta nativa para login de usuarios
-            const data = await this.fetchProtegido('/collections/users/auth-with-password', {
-                method: 'POST',
-                body: JSON.stringify({ 
-                    identity: email, // PocketBase usa 'identity' en lugar de 'email' para el login
-                    password: password 
-                })
-            });
-
-            if (data.token && data.record) {
-                this.guardarSesion(data.token, data.record);
-                return { exito: true, usuario: data.record }; 
-            } else {
-                return { exito: false, error: data.message || "Credenciales incorrectas." };
-            }
-        } catch (error) {
-            return { exito: false, error: "Error de conexión con el servidor." };
-        }
-    },
-
-    registro: async function(nombre, email, password) {
-        try {
-            // PocketBase usa esta ruta nativa para crear registros (usuarios)
-            const data = await this.fetchProtegido('/collections/users/records', {
-                method: 'POST',
-                body: JSON.stringify({ 
-                    name: nombre, // FIX: PocketBase espera 'name', no 'nombre'
-                    email: email, 
-                    password: password,
-                    passwordConfirm: password 
-                })
-            });
-
-            if (data.id) {
-                // Hacemos login automático tras registrar
-                return await this.login(email, password);
-            } else {
-                return { exito: false, error: data.message || "Error al registrar usuario. Verifica los datos." };
-            }
-        } catch (error) {
-            return { exito: false, error: "Error de conexión con el servidor." };
-        }
-    },
-
-    // ==========================================
-    // MAGIA NATIVA: BIOMETRÍA (Huella / FaceID)
-    // ==========================================
-    
     biometria: {
-        verificarDisponibilidad: async function() {
+        verificarDisponibilidad: async function () {
             try {
                 if (!window.Capacitor || !window.Capacitor.Plugins.NativeBiometric) return false;
                 const result = await window.Capacitor.Plugins.NativeBiometric.isAvailable();
                 return result.isAvailable;
             } catch (e) {
-                console.warn("Biometría no soportada en este entorno.", e);
                 return false;
             }
         },
 
-        guardarCredenciales: async function(email, password) {
+        guardarCredenciales: async function (email, password) {
             try {
                 if (!window.Capacitor || !window.Capacitor.Plugins.NativeBiometric) return;
                 await window.Capacitor.Plugins.NativeBiometric.setCredentials({
@@ -170,64 +147,35 @@ const apiDb = {
                     password: password,
                     server: 'com.titan.app'
                 });
-                console.log("Credenciales aseguradas en el llavero nativo.");
-            } catch (e) {
-                console.error("Error al guardar biometría", e);
-            }
+            } catch (e) { }
         },
 
-        eliminarCredenciales: async function() {
+        eliminarCredenciales: async function () {
             try {
                 if (!window.Capacitor || !window.Capacitor.Plugins.NativeBiometric) return;
                 await window.Capacitor.Plugins.NativeBiometric.deleteCredentials({
                     server: 'com.titan.app'
                 });
-                console.log("Credenciales biométricas eliminadas.");
-            } catch (e) {
-                console.error("Error al eliminar biometría", e);
-            }
+            } catch (e) { }
         },
 
-        iniciarSesion: async function() {
+        iniciarSesion: async function () {
             try {
                 if (!window.Capacitor || !window.Capacitor.Plugins.NativeBiometric) {
-                    return { exito: false, error: "Biometría no soportada en este dispositivo." };
+                    return { exito: false, error: 'Biometría no soportada en este dispositivo.' };
                 }
-                
                 const credentials = await window.Capacitor.Plugins.NativeBiometric.getCredentials({
                     server: 'com.titan.app',
                     reason: 'Usa tu huella dactilar para acceder de forma segura',
                     title: 'Autenticación Biométrica',
                     subtitle: 'Confirma tu identidad para ingresar'
                 });
-
                 if (credentials && credentials.username && credentials.password) {
-                    if (window.sqliteService) {
-                        try {
-                            const encoder = new TextEncoder();
-                            const data = encoder.encode(credentials.password);
-                            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-                            const hashArray = Array.from(new Uint8Array(hashBuffer));
-                            const passHashed = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-                            
-                            const user = await window.sqliteService.login(credentials.username, passHashed);
-                            
-                            if (user) {
-                                if (user.estado === 'inactivo') return { exito: false, error: "Cuenta inactiva o bloqueada." };
-                                await window.sqliteService.setSession(user);
-                                return { exito: true, usuario: user };
-                            }
-                        } catch (err) {
-                            console.error("Error validando localmente:", err);
-                        }
-                    }
-                    
                     return await apiDb.login(credentials.username, credentials.password);
                 }
-                return { exito: false, error: "No se encontraron credenciales previas guardadas." };
+                return { exito: false, error: 'No se encontraron credenciales previas guardadas.' };
             } catch (e) {
-                console.error("Autenticación biométrica cancelada/fallida", e);
-                return { exito: false, error: "Lector cancelado o huella no reconocida." };
+                return { exito: false, error: 'Lector cancelado o huella no reconocida.' };
             }
         }
     }
@@ -237,10 +185,10 @@ const apiDb = {
 // CONTROLADOR DE UI GLOBAL PARA LOGIN
 // ==========================================
 
-window.togglePassword = function(inputId = 'login-password', iconId = 'icono-ojo-login') {
+window.togglePassword = function (inputId = 'login-password', iconId = 'icono-ojo-login') {
     const passwordInput = document.getElementById(inputId);
     const icon = document.getElementById(iconId);
-    
+
     if (passwordInput && icon) {
         if (passwordInput.type === 'password') {
             passwordInput.type = 'text';
@@ -254,7 +202,7 @@ window.togglePassword = function(inputId = 'login-password', iconId = 'icono-ojo
     }
 };
 
-window.cargarCredencialesGuardadas = function() {
+window.cargarCredencialesGuardadas = function () {
     const credenciales = localStorage.getItem('credenciales_guardadas');
     if (credenciales) {
         try {
@@ -262,22 +210,22 @@ window.cargarCredencialesGuardadas = function() {
             const emailInput = document.getElementById('login-email');
             const passwordInput = document.getElementById('login-password');
             const recordarCheckbox = document.getElementById('login-recordar');
-            
+
             if (emailInput && passwordInput && recordarCheckbox) {
                 emailInput.value = data.email || '';
                 passwordInput.value = data.password || '';
                 recordarCheckbox.checked = true;
             }
-        } catch (e) {}
+        } catch (e) { }
     }
 };
 
-window.procesarLoginUI = async function(event) {
-    if(event) event.preventDefault();
-    
+window.procesarLoginUI = async function (event) {
+    if (event) event.preventDefault();
+
     const email = document.getElementById('login-email')?.value;
     const password = document.getElementById('login-password')?.value;
-    const recordarCheckbox = document.getElementById('login-recordar'); 
+    const recordarCheckbox = document.getElementById('login-recordar');
     const errorDiv = document.getElementById('login-error');
     const btnText = document.getElementById('login-text') || document.getElementById('btn-login-submit');
     const btnSpinner = document.getElementById('login-spinner');
@@ -285,7 +233,7 @@ window.procesarLoginUI = async function(event) {
 
     if (!email || !password) {
         if (errorDiv) {
-            errorDiv.textContent = "Por favor ingresa tu correo y contraseña.";
+            errorDiv.textContent = 'Por favor ingresa tu correo y contraseña.';
             errorDiv.classList.remove('d-none');
         }
         return;
@@ -294,42 +242,13 @@ window.procesarLoginUI = async function(event) {
     if (errorDiv) errorDiv.classList.add('d-none');
     if (btnLogin) btnLogin.disabled = true;
     if (btnSpinner) btnSpinner.classList.remove('d-none');
-    if (btnText && btnText.tagName === 'SPAN') btnText.innerText = "INGRESANDO...";
+    if (btnText && btnText.tagName === 'SPAN') btnText.innerText = 'INGRESANDO...';
 
-    let resultado = { exito: false, error: "Servicio no disponible" };
-    let atrapadoEnLocal = false; 
-
-    if (window.sqliteService) {
-        try {
-            const encoder = new TextEncoder();
-            const data = encoder.encode(password);
-            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            const passHashed = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-            
-            const user = await window.sqliteService.login(email, passHashed);
-            
-            if (user) {
-                if (user.estado === 'inactivo') {
-                    resultado = { exito: false, error: "Tu cuenta está inactiva o bloqueada." };
-                } else {
-                    await window.sqliteService.setSession(user);
-                    resultado = { exito: true, usuario: user };
-                }
-                atrapadoEnLocal = true; 
-            }
-        } catch (err) {
-            console.error("Error en BD Local:", err);
-        }
-    } 
-    
-    if (!atrapadoEnLocal) {
-        resultado = await apiDb.login(email, password);
-    }
+    const resultado = await apiDb.login(email, password);
 
     if (btnLogin) btnLogin.disabled = false;
     if (btnSpinner) btnSpinner.classList.add('d-none');
-    if (btnText && btnText.tagName === 'SPAN') btnText.innerText = "INGRESAR AL SISTEMA";
+    if (btnText && btnText.tagName === 'SPAN') btnText.innerText = 'INGRESAR AL SISTEMA';
 
     if (resultado.exito) {
         if (recordarCheckbox && recordarCheckbox.checked) {
@@ -340,7 +259,7 @@ window.procesarLoginUI = async function(event) {
             await apiDb.biometria.eliminarCredenciales();
         }
 
-        if (window.mostrarNotificacion) window.mostrarNotificacion(`¡Bienvenido, ${resultado.usuario.nombre || 'Usuario'}!`, "success");
+        if (window.mostrarNotificacion) window.mostrarNotificacion(`¡Bienvenido, ${resultado.usuario.nombre || 'Usuario'}!`, 'success');
 
         if (typeof window.cargarVista === 'function') {
             window.cargarVista('inicio', 'Inicio');
@@ -349,21 +268,20 @@ window.procesarLoginUI = async function(event) {
         }
     } else {
         if (errorDiv) {
-            errorDiv.textContent = resultado.error || "Error al iniciar sesión.";
+            errorDiv.textContent = resultado.error || 'Error al iniciar sesión.';
             errorDiv.classList.remove('d-none');
         }
     }
 };
 
-window.procesarLoginBiometrico = async function() {
+window.procesarLoginBiometrico = async function () {
     const errorDiv = document.getElementById('login-error');
     if (errorDiv) errorDiv.classList.add('d-none');
-    
+
     const resultado = await apiDb.biometria.iniciarSesion();
-    
+
     if (resultado.exito) {
-        if (window.mostrarNotificacion) window.mostrarNotificacion(`¡Identidad verificada, bienvenido!`, "success");
-        
+        if (window.mostrarNotificacion) window.mostrarNotificacion('¡Identidad verificada, bienvenido!', 'success');
         if (typeof window.cargarVista === 'function') {
             window.cargarVista('inicio', 'Inicio');
         } else {
@@ -371,14 +289,14 @@ window.procesarLoginBiometrico = async function() {
         }
     } else {
         if (errorDiv) {
-            errorDiv.textContent = resultado.error || "Lector cancelado o huella no reconocida.";
+            errorDiv.textContent = resultado.error || 'Lector cancelado o huella no reconocida.';
             errorDiv.classList.remove('d-none');
         }
     }
 };
 
 // ==========================================
-// CONFIGURACIÓN DE VISIBILIDAD DE BIOMETRÍA
+// CONFIGURACION DE VISIBILIDAD DE BIOMETRIA
 // ==========================================
 
 document.head.insertAdjacentHTML('beforeend', '<style>body.ocultar-biometria #btn-bio-login { display: none !important; }</style>');
@@ -387,23 +305,23 @@ if (localStorage.getItem('mostrar_biometria') === 'false') {
     document.body.classList.add('ocultar-biometria');
 }
 
-window.toggleBiometriaUI = function() {
+window.toggleBiometriaUI = function () {
     const estadoActual = localStorage.getItem('mostrar_biometria') !== 'false';
     const nuevoEstado = !estadoActual;
     localStorage.setItem('mostrar_biometria', nuevoEstado);
-    
+
     if (nuevoEstado) {
         document.body.classList.remove('ocultar-biometria');
-        if (window.mostrarNotificacion) window.mostrarNotificacion("Botón de biometría visible", "success");
+        if (window.mostrarNotificacion) window.mostrarNotificacion('Botón de biometría visible', 'success');
     } else {
         document.body.classList.add('ocultar-biometria');
-        if (window.mostrarNotificacion) window.mostrarNotificacion("Botón de biometría oculto", "info");
+        if (window.mostrarNotificacion) window.mostrarNotificacion('Botón de biometría oculto', 'info');
     }
-    
+
     window.actualizarTextoBotonBiometria();
 };
 
-window.actualizarTextoBotonBiometria = function() {
+window.actualizarTextoBotonBiometria = function () {
     const btn = document.getElementById('btn-toggle-biometria-ajustes');
     if (btn) {
         const estado = localStorage.getItem('mostrar_biometria') !== 'false';

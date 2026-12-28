@@ -1,6 +1,6 @@
 // ==============================================================================
 // ARCHIVO: js/conexion_checker.js
-// ROL: Comprobador visual en TIEMPO REAL del estado de conexión (PocketBase)
+// ROL: Comprobador visual en TIEMPO REAL del estado de conexión (SQLite sync server)
 // ==============================================================================
 
 let conexionInterval = null;
@@ -32,10 +32,10 @@ async function checkDatabaseConnection(modoSilencioso = false) {
         const timeoutId = setTimeout(() => controller.abort(), 8000);
 
         // Usamos la URL que definiste en api_db.js
-        const baseUrl = typeof POCKETBASE_URL !== 'undefined' ? POCKETBASE_URL : 'http://127.0.0.1:8090/api';
+        const baseUrl = typeof POCKETBASE_URL !== 'undefined' ? POCKETBASE_URL : 'http://127.0.0.1:19706';
         
         // Agregamos un "cache-buster" (?t=...) para que el celular no recicle respuestas viejas
-        const healthUrl = `${baseUrl}/health?t=${new Date().getTime()}`;
+        const healthUrl = `${baseUrl}/ping?t=${new Date().getTime()}`; // /ping del sync server SQLite
 
         const response = await fetch(healthUrl, {
             method: 'GET',

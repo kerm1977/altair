@@ -62,30 +62,18 @@ window.forzarConexionPB = async function() {
     btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Conectando...`;
 
     try {
-        // Usa la URL pública detectada en tu api_db.js
-        const baseUrl = typeof POCKETBASE_URL !== 'undefined' ? POCKETBASE_URL : 'http://127.0.0.1:8090/api';
-        console.log("Forzando conexión a:", baseUrl);
-        
-        let response = await fetch(`${baseUrl}/collections/_superusers/auth-with-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identity: user, password: pass })
-        });
+        // SQLite unica base de datos: forzar conexion = verificar que el sync server vive
+        const baseUrl = typeof POCKETBASE_URL !== 'undefined' ? POCKETBASE_URL : 'http://127.0.0.1:19706';
+        console.log("Verificando conexion SQLite en:", baseUrl);
 
-        if (response.status === 404 || response.status === 400) {
-            response = await fetch(`${baseUrl}/admins/auth-with-password`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ identity: user, password: pass })
-            });
-        }
+        const response = await fetch(`${baseUrl}/ping`, { method: 'GET' });
 
         if (response.ok) {
             // Actualizar la interfaz visualmente a Verde
             const statusIcon = document.getElementById('db-status-icon');
             const statusText = document.getElementById('db-status-text');
             const statusBadge = document.getElementById('db-status-badge');
-            
+
             if (statusIcon) statusIcon.className = 'bi bi-circle-fill text-success me-1';
             if (statusText) {
                 statusText.textContent = 'Base de datos en línea (Forzado)';
@@ -93,29 +81,28 @@ window.forzarConexionPB = async function() {
             }
             if (statusBadge) {
                 statusBadge.style.cursor = 'default';
-                statusBadge.onclick = null; 
+                statusBadge.onclick = null;
             }
 
             // Regresar al modal de Ajustes
             const authModalEl = document.getElementById('dbAuthModal');
             if (authModalEl) bootstrap.Modal.getInstance(authModalEl).hide();
-            
+
             const settingsModalEl = document.getElementById('settingsModal');
             if (settingsModalEl) new bootstrap.Modal(settingsModalEl).show();
-            
+
             // Disparar chequeo visual si existe
             if (typeof checkDatabaseConnection === 'function') checkDatabaseConnection(false);
-            
+
         } else {
-            errorDiv.innerText = "Usuario o contraseña de la base de datos incorrectos.";
+            errorDiv.innerText = "El servidor SQLite respondió con error.";
             errorDiv.classList.remove('d-none');
         }
     } catch (e) {
-        console.error("Error intentando conectar con PocketBase:", e);
-        // Mensaje limpio en lugar de "Fallo Crítico"
-        errorDiv.innerText = "No se pudo establecer conexión. Verifica que el servidor Tailscale de tu PC esté activo y tu celular tenga datos/WiFi.";
+        console.error("Error intentando conectar con SQLite:", e);
+        errorDiv.innerText = "No se pudo conectar con la base de datos SQLite de esta PC.";
         errorDiv.classList.remove('d-none');
-    } finally {
+    } finally {    } finally {
         btn.disabled = false;
         btn.innerHTML = `<i class="bi bi-plug-fill me-2"></i> Forzar Conexión`;
     }

@@ -32,7 +32,7 @@ async function checkDatabaseConnection(modoSilencioso = false) {
         const timeoutId = setTimeout(() => controller.abort(), 8000);
 
         // Usamos la URL que definiste en api_db.js
-        const baseUrl = typeof POCKETBASE_URL !== 'undefined' ? POCKETBASE_URL : 'http://127.0.0.1:19706';
+        const baseUrl = typeof POCKETBASE_URL !== 'undefined' ? POCKETBASE_URL : (typeof hostSync === 'function' ? hostSync() : 'http://127.0.0.1:19706');
         
         // Agregamos un "cache-buster" (?t=...) para que el celular no recicle respuestas viejas
         const healthUrl = `${baseUrl}/ping?t=${new Date().getTime()}`; // /ping del sync server SQLite
@@ -41,6 +41,7 @@ async function checkDatabaseConnection(modoSilencioso = false) {
             method: 'GET',
             signal: controller.signal
         });
+        window.__latidoCaido = false;
 
         clearTimeout(timeoutId); // Se cancela el aborto porque sí respondió
 
@@ -53,7 +54,10 @@ async function checkDatabaseConnection(modoSilencioso = false) {
             throw new Error(`El servidor rechazó la conexión (Status: ${response.status})`);
         }
     } catch (error) {
-        console.warn("⚠️ Fallo en el latido de conexión:", error.message);
+        if (!window.__latidoCaido) {
+            window.__latidoCaido = true;
+            console.warn("⚠️ Latido de conexión en pausa (servidor inalcanzable — se reintenta en silencio)");
+        }
         // 🔴 DESCONECTADO (Se cayó la red o se apagó Tailscale)
         statusIcon.className = 'bi bi-circle-fill text-danger me-1';
         statusText.textContent = 'Sin conexión a la BD';

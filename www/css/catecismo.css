@@ -151,3 +151,19 @@
 .tema-claro #cat-menu { background: #fdfcf9; }
 .tema-sepia #cat-menu { background: #f3e9d2; }
 .tema-noche #cat-menu { background: #1c1f24; }
+
+/* boton flotante unico — lectura a pantalla completa sin barra */
+.cat-flotante {
+  position: fixed; top: 12px; left: 12px; z-index: 30;
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid rgba(120,120,120,.35);
+  background: rgba(128,128,128,.14); color: inherit;
+  font-size: 1.15rem; cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.cat-cuerpo { padding-top: 3.4rem; }
+#cat-menu { top: 64px; max-height: 78vh; overflow-y: auto; }
+#cat-menu .cat-menu-titulo {
+  padding: .6rem 1rem; font-weight: 700; font-size: .82rem;
+  opacity: .55; border-bottom: 1px solid rgba(120,120,120,.15);
+}

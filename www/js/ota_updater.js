@@ -108,7 +108,7 @@ async function verificarActualizacionesOTA() {
                 localStorage.setItem('installed_version', versionLocal);
             }
         } catch (e) {
-            console.warn("No se pudo leer el estado interno de CapacitorUpdater", e);
+            if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorUpdater) console.warn("No se pudo leer el estado interno de CapacitorUpdater", e);
         }
 
         // 6. Comparar: hay version nueva en la PC?

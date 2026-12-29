@@ -2,7 +2,7 @@
    tamano ajustable, 3 temas de vista, marcador de 4 colores y notas.
    Persistencia: localStorage inmediata + servidor SQLite de respaldo. */
 (function () {
-  const SYNC = 'http://127.0.0.1:19706';
+  const SYNC = (typeof hostSync === 'function' ? hostSync() : 'http://127.0.0.1:19706');
   const LS_MARCAS = 'cat_marcas_v1';
   const LS_NOTAS = 'cat_notas_v1';
   const LS_PREFS = 'cat_prefs_v1';
@@ -66,20 +66,15 @@
     el.id = 'lector-catecismo';
     el.className = 'oculto tema-claro';
     el.innerHTML =
-      '<div class="cat-barra">' +
-      '  <button id="cat-menu-btn" title="Menú">☰</button>' +
-      '  <button id="cat-menu2-btn" title="Más opciones" style="font-size:1.15rem;line-height:1">⋮</button>' +
-      '  <span class="cat-titulo" id="cat-titulo">Catecismo</span>' +
-      '</div>' +
+      '<button id="cat-menu-btn" title="Menú" class="cat-flotante">☰</button>' +
       '<div id="cat-menu" class="oculto">' +
+      '  <div class="cat-menu-titulo" id="cat-titulo">Catecismo</div>' +
       '  <button data-acc="indice">📖 Capítulos</button>' +
+      '  <button data-acc="buscar">🔍 Buscar</button>' +
       '  <button data-acc="selecciones">🖍 Selecciones subrayadas</button>' +
+      '  <button data-acc="notas">📝 Mis notas guardadas</button>' +
       '  <button data-acc="marcador-guardar">🔖 Guardar marcador aquí</button>' +
       '  <button data-acc="marcador-ir">📍 Ir al marcador</button>' +
-      '</div>' +
-      '<div id="cat-menu2" class="oculto">' +
-      '  <button data-acc="buscar">🔍 Buscar</button>' +
-      '  <button data-acc="notas">📝 Mis notas guardadas</button>' +
       '  <button data-acc="mas">A+ Aumentar letra</button>' +
       '  <button data-acc="menos">A− Disminuir letra</button>' +
       '  <button data-acc="tema">◐ Color del tema</button>' +
@@ -120,33 +115,13 @@
 
     $('#cat-menu-btn').onclick = (e) => {
       e.stopPropagation();
-      $('#cat-menu2').classList.add('oculto');
       $('#cat-menu').classList.toggle('oculto');
     };
-    $('#cat-menu2-btn').onclick = (e) => {
-      e.stopPropagation();
-      $('#cat-menu').classList.add('oculto');
-      $('#cat-menu2').classList.toggle('oculto');
-    };
     document.addEventListener('click', (e) => {
-      ['#cat-menu', '#cat-menu2'].forEach((sel) => {
-        const menu = $(sel);
-        if (menu && !menu.classList.contains('oculto') && !menu.contains(e.target) && e.target.id !== 'cat-menu-btn' && e.target.id !== 'cat-menu2-btn') {
-          menu.classList.add('oculto');
-        }
-      });
-    });
-    $('#cat-menu2').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-acc]');
-      if (!b) return;
-      $('#cat-menu2').classList.add('oculto');
-      const acc = b.dataset.acc;
-      if (acc === 'buscar') toggleBusqueda();
-      else if (acc === 'notas') mostrarNotas();
-      else if (acc === 'mas') ajustarLetra(2);
-      else if (acc === 'menos') ajustarLetra(-2);
-      else if (acc === 'tema') ciclarTema();
-      else if (acc === 'cerrar') cerrar();
+      const menu = $('#cat-menu');
+      if (menu && !menu.classList.contains('oculto') && !menu.contains(e.target) && e.target.id !== 'cat-menu-btn') {
+        menu.classList.add('oculto');
+      }
     });
     $('#cat-menu').addEventListener('click', (e) => {
       const b = e.target.closest('[data-acc]');

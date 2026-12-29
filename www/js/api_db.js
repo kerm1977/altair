@@ -9,7 +9,21 @@ console.log("🚀 Iniciando api_db.js (modo SQLite exclusivo)...");
 
 // La base de datos unica: el sync server SQLite de la PC.
 // En el telefono (Capacitor) la sesion vive solo en el dispositivo.
-const SYNC_URL = 'http://127.0.0.1:19706';
+// hostSync: el servidor SQLite vive en la PC — en el telefono 127.0.0.1 es el
+// telefono mismo, asi que en nativo se deriva del canal OTA (af_ota_url) que
+// ya conoce la IP de la PC. En navegador/PC queda 127.0.0.1.
+function hostSync() {
+  try {
+    const esNativo = !!(window.Capacitor && window.Capacitor.Plugins);
+    if (esNativo) {
+      const url = localStorage.getItem('af_ota_url') || '';
+      const m = url.match(/^https?:\/\/([^:/]+)/);
+      if (m) return 'http://' + m[1] + ':19706';
+    }
+  } catch (e) {}
+  return 'http://127.0.0.1:19706';
+}
+const SYNC_URL = hostSync();
 // Variable de compatibilidad: el chequeador de conexion la usa para el latido
 const POCKETBASE_URL = SYNC_URL;
 

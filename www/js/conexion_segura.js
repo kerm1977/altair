@@ -63,7 +63,7 @@ window.forzarConexionPB = async function() {
 
     try {
         // SQLite unica base de datos: forzar conexion = verificar que el sync server vive
-        const baseUrl = typeof POCKETBASE_URL !== 'undefined' ? POCKETBASE_URL : 'http://127.0.0.1:19706';
+        const baseUrl = typeof POCKETBASE_URL !== 'undefined' ? POCKETBASE_URL : (typeof hostSync === 'function' ? hostSync() : 'http://127.0.0.1:19706');
         console.log("Verificando conexion SQLite en:", baseUrl);
 
         const response = await fetch(`${baseUrl}/ping`, { method: 'GET' });

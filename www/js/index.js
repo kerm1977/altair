@@ -351,48 +351,25 @@ function updateUI() {
 }
 
 function handlePhysicalClick(pId) {
-    const currentStep = logicalSteps[currentStepIndex];
-    
-    if (pId === currentStep.physicalId && currentStepIndex < logicalSteps.length - 1) {
-        if (logicalSteps[currentStepIndex + 1].physicalId === pId) {
-            handleNext();
-            return;
-        }
-    }
-    if (pId === 0 && currentStep.physicalId === 0) {
+    // orden estricto: solo responde la bolita que sigue en la secuencia —
+    // jamas se puede brincar de la uno a la tres ni adelantar cuentas
+    const pasoActual = logicalSteps[currentStepIndex];
+    const pasoSiguiente = logicalSteps[currentStepIndex + 1];
+    // valida solo la bolita del paso que se esta rezando o la inmediata siguiente —
+    // cualquier otra esta fuera de orden y no hace nada
+    const esActual = pasoActual && pId === pasoActual.physicalId;
+    const esSiguiente = pasoSiguiente && pId === pasoSiguiente.physicalId;
+    if (!pasoSiguiente && !esActual) return;
+    if (esActual || esSiguiente) {
         handleNext();
         return;
     }
-
-    let targetLoop = currentStep.loopId;
-
-    if (pId === 4) { 
-        if (currentStep.loopId === 0) {
-            targetLoop = 1; 
-        } else if (currentStep.physicalId === 14) {
-            targetLoop = currentStep.loopId < 5 ? currentStep.loopId + 1 : 6;
-        } else if (currentDevotion === 'nino' && currentStep.loopId === 6) {
-            targetLoop = 7;
-        }
-    } else if (pId === 5 && currentStep.physicalId === 14 && currentStep.loopId < 5) {
-        targetLoop = currentStep.loopId + 1;
-    } else if (currentDevotion === 'nino' && pId === 3 && currentStep.loopId >= 5) {
-        targetLoop = 6;
-    } else if (currentDevotion === 'nino' && pId === 0 && currentStep.loopId >= 7) {
-        targetLoop = currentStep.loopId + 1;
-    } else if (pId > 4) { 
-        if (currentStep.loopId === 0 || currentStep.loopId >= 6) {
-            targetLoop = 1; 
-        }
-    } else if (pId < 4) { 
-        targetLoop = 0; 
-    }
-
-    let foundIndex = logicalSteps.findIndex(s => s.physicalId === pId && s.loopId === targetLoop);
-    
-    if (foundIndex !== -1) {
-        currentStepIndex = foundIndex;
-        updateUI();
+    // toco una bolita fuera de orden: destello breve en la que corresponde
+    const idCorrecto = pasoActual ? pasoActual.physicalId : 0;
+    const correcto = document.getElementById('wrapper-' + idCorrecto);
+    if (correcto && !correcto.classList.contains('guia-orden')) {
+        correcto.classList.add('guia-orden');
+        setTimeout(() => correcto.classList.remove('guia-orden'), 900);
     }
 }
 

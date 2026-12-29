@@ -95,6 +95,7 @@
         audio.addEventListener('play', pintarPlayer);
         sonandoNombre = nombre;
         document.getElementById('musica-player').style.display = 'flex';
+        document.body.classList.add('musica-activa');
         pintarPlayer();
     }
 
@@ -108,6 +109,7 @@
     function detener() {
         if (audio) { audio.pause(); audio = null; }
         document.getElementById('musica-player').style.display = 'none';
+        document.body.classList.remove('musica-activa');
     }
 
     /* ---------- buscar en el dispositivo ---------- */
@@ -135,6 +137,7 @@
             // si ya estaba sonando esa misma, retomarla donde quedo
             audio.play().catch(function () {});
             document.getElementById('musica-player').style.display = 'flex';
+            document.body.classList.add('musica-activa');
             pintarPlayer();
             return;
         }

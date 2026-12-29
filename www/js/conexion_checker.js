@@ -11,6 +11,10 @@ async function checkDatabaseConnection(modoSilencioso = false) {
     if (verificando) return; // Si ya está buscando, no lanzar otra búsqueda paralela
     verificando = true;
 
+    // el badge ahora muestra la version de la app — el checker no escribe mas en la UI
+    verificando = false;
+    return;
+
     const statusIcon = document.getElementById('db-status-icon');
     const statusText = document.getElementById('db-status-text');
     

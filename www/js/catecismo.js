@@ -31,11 +31,26 @@
     } catch (e) {}
   }
 
+  let META = null;           // manifiesto ligero: titulos, encabezados y rangos — sin texto
+  const CAPS = {};           // cache de capitulos completos cargados bajo demanda
+
   async function cargarDatos() {
-    if (DATOS) return DATOS;
-    const r = await fetch('catecismo.json');
-    DATOS = await r.json();
-    return DATOS;
+    if (META) return META;
+    const r = await fetch('catecismo/manifiesto.json');
+    META = await r.json();
+    DATOS = META;  // compatibilidad: las lecturas de metadatos no cambian
+    return META;
+  }
+
+  async function cargarCapitulo(clave) {
+    if (CAPS[clave]) return CAPS[clave];
+    const r = await fetch('catecismo/' + clave + '.json');
+    CAPS[clave] = await r.json();
+    return CAPS[clave];
+  }
+
+  function capCargado(clave) {
+    return CAPS[clave] || null;
   }
 
   function nombreParte(clave) {
@@ -49,36 +64,28 @@
   function ordenClaves() {
     // orden de lectura real: constitucion apostolica, prologo, luego las 4 partes
     // en el orden en que fueron transcritas (orden de insercion del json)
-    const llaves = Object.keys(DATOS);
+    const llaves = Object.keys(META);
     const intro = [];
     if (llaves.includes('aposcons')) intro.push('aposcons');
     if (llaves.includes('lettera')) intro.push('lettera');
     if (llaves.includes('prologue')) intro.push('prologue');
     const resto = llaves.filter((k) => !intro.includes(k));
-    const primerNum = (k) => {
-      const n = DATOS[k].bloques.find((b) => b.t === 'n');
-      return n ? n.num : 99999;
-    };
-    resto.sort((a, b) => primerNum(a) - primerNum(b));
+    resto.sort((a, b) => (META[a].numMin || 99999) - (META[b].numMin || 99999));
     return intro.concat(resto);
   }
 
   /* extrae la estructura real de cada capitulo desde sus encabezados */
   function estructuraDe(clave) {
-    const cap = DATOS[clave];
+    const heads = (META[clave] && META[clave].headers) || [];
     const est = { parte: '', seccion: '', titulo: '' };
-    for (const b of cap.bloques) {
-      if (b.t !== 'h') break;
-      const x = b.x.trim();
+    for (const h of heads) {
+      const x = h.trim();
       if (/^(PRIMERA|SEGUNDA|TERCERA|CUARTA)\s+PARTE/i.test(x)) est.parte = x;
       else if (/SECCI[OÓ]N/i.test(x) && !est.seccion) est.seccion = x;
       else if (/^(CAP[IÍ]TULO|ART[IÍ]CULO)/i.test(x)) est.titulo = x;  // el ultimo gana: el articulo es mas especifico
     }
-    if (!est.titulo) {
-      const hs = cap.bloques.filter((b) => b.t === 'h');
-      if (hs.length) est.titulo = hs[hs.length - 1].x.trim();
-    }
-    if (!est.titulo) est.titulo = (cap.titulo || clave).replace(/^Catecismo[^,]*,\s*/i, '');
+    if (!est.titulo && heads.length) est.titulo = heads[heads.length - 1].trim();
+    if (!est.titulo) est.titulo = ((META[clave] && META[clave].titulo) || clave).replace(/^Catecismo[^,]*,\s*/i, '');
     return est;
   }
 
@@ -219,9 +226,8 @@ else if (acc === 'cerrar') confirmarCerrar();
       let numMarca = paletaSel.num;
       if (!numMarca) {
         // capitulo sin numerales cerca: anclar al primer numeral real del capitulo
-        const caps = DATOS[paletaSel.cap];
-        const primero = caps && caps.bloques.find((b) => b.t === 'n');
-        numMarca = primero ? primero.num : 1;
+        const mm = META[paletaSel.cap];
+        numMarca = mm && mm.numMin ? mm.numMin : 1;
       }
       const datos = { cap: paletaSel.cap, num: numMarca, ts: Date.now() };
       localStorage.setItem(LS_MARCADOR, JSON.stringify(datos));
@@ -377,8 +383,8 @@ else if (acc === 'cerrar') confirmarCerrar();
         seccionPrev = est.seccion;
       }
       numero++;
-      const nums = DATOS[clave].bloques.filter((b) => b.t === 'n').map((b) => b.num);
-      const rango = nums.length ? ' <span class="cap-rango">nn. ' + Math.min.apply(null, nums) + '–' + Math.max.apply(null, nums) + '</span>' : '';
+      const mm = META[clave] || {};
+      const rango = mm.numMax ? ' <span class="cap-rango">nn. ' + mm.numMin + '–' + mm.numMax + '</span>' : '';
       html += '<button class="cap-item" data-cap="' + clave + '">' +
         '<span class="cap-num">' + numero + '</span><span class="cap-texto">' + tituloCorto(clave) + rango + '</span></button>';
     });
@@ -556,16 +562,20 @@ else if (acc === 'cerrar') confirmarCerrar();
     const vecino = capituloVecino(delta);
     if (!vecino) return;
     capActual = vecino;
-    paginasCache = paginar(DATOS[vecino].bloques);
-    const idx = delta > 0 ? 0 : paginasCache.length - 1;
-    $('#cat-titulo').textContent = tituloCorto(vecino).slice(0, 60);
-    renderHoja(idx);
+    cargarCapitulo(vecino).then((capV) => {
+      if (capActual !== vecino) return;
+      paginasCache = paginar(capV.bloques);
+      const idx = delta > 0 ? 0 : paginasCache.length - 1;
+      $('#cat-titulo').textContent = tituloCorto(vecino).slice(0, 60);
+      renderHoja(idx);
+    });
   }
 
   function renderHoja(idx) {
     paginaActual = idx;
     const clave = capActual;
-    const cap = DATOS[clave];
+    const cap = capCargado(clave);
+    if (!cap) { cargarCapitulo(clave).then(() => renderHoja(idx)); return; }
     const m = marcas();
     const n = notas();
     let html = '';
@@ -616,9 +626,10 @@ else if (acc === 'cerrar') confirmarCerrar();
     ind.style.display = paginasCache.length > 1 ? '' : 'none';
   }
 
-  function renderCapitulo(clave, scrollANum) {
+  async function renderCapitulo(clave, scrollANum) {
     capActual = clave;
-    const cap = DATOS[clave];
+    const cap = await cargarCapitulo(clave);
+    if (capActual !== clave) return;  // el usuario salto a otro mientras cargaba
     paginasCache = paginar(cap.bloques);
     paginaActual = scrollANum ? hojaDeNumeral(scrollANum) : 0;
     renderHoja(paginaActual);
@@ -756,7 +767,8 @@ else if (acc === 'cerrar') confirmarCerrar();
   let notaActual = null;  // {id, cap, num, fragmento}
 
   function encabezadosPrevios(cap, num) {
-    const capD = DATOS[cap];
+    const capD = capCargado(cap);
+    if (!capD) return (META[cap] && META[cap].headers || []).slice(-2);
     const encs = [];
     for (const b of capD.bloques) {
       if (b.t === 'n' && b.num === num) break;
@@ -766,7 +778,7 @@ else if (acc === 'cerrar') confirmarCerrar();
   }
 
   function referenciaDe(cap, num) {
-    const capTitulo = (DATOS[cap].titulo || '').replace(/^Catecismo[^,]*,\s*/i, '');
+    const capTitulo = (((META[cap] && META[cap].titulo) || '')).replace(/^Catecismo[^,]*,\s*/i, '');
     const encs = encabezadosPrevios(cap, num);
     return {
       capitulo: capTitulo,
@@ -1054,13 +1066,21 @@ else if (acc === 'cerrar') confirmarCerrar();
     };
   }
 
-  function buscar(termino) {
+  async function buscar(termino) {
     const cont = $('#cat-resultados');
     if (!termino || termino.length < 3) { cont.innerHTML = ''; return; }
     const t = termino.toLowerCase();
+    // cargar los capitulos que falten en paralelo — solo la primera busqueda lo siente
+    const faltan = ordenClaves().filter((c) => !capCargado(c));
+    if (faltan.length) {
+      cont.innerHTML = '<p style="opacity:.6;padding:1rem">Preparando la búsqueda…</p>';
+      await Promise.all(faltan.map((c) => cargarCapitulo(c)));
+      cont.innerHTML = '';
+    }
     const hallazgos = [];
     ordenClaves().forEach((clave) => {
-      const cap = DATOS[clave];
+      const cap = capCargado(clave);
+      if (!cap) return;
       cap.bloques.forEach((b) => {
         if (b.t !== 'n') return;
         const idx = b.x.toLowerCase().indexOf(t);

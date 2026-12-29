@@ -594,3 +594,14 @@ body:not([data-devocion]) .bead-wrapper.active::before {
     background: linear-gradient(to top, #6ea8fe, #d4656f);
     box-shadow: 0 0 6px rgba(178, 34, 52, 0.55);
 }
+
+/* destello guia en la bolita que sigue cuando tocan fuera de orden */
+@keyframes guiaOrdenPulso {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); filter: none; }
+    50% { transform: translate(-50%, -50%) scale(1.25); filter: drop-shadow(0 0 8px rgba(255,193,7,.9)); }
+}
+.guia-orden { animation: guiaOrdenPulso .45s ease-in-out 2; z-index: 5; }
+
+/* espacio reservado para la pildora de musica — nunca tapa texto */
+body.musica-activa .main-content { padding-bottom: 110px !important; }
+body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; }

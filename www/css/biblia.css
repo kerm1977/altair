@@ -363,21 +363,110 @@
   background: linear-gradient(135deg, rgba(146,20,20,.95) 0%, rgba(62,88,158,.92) 100%) !important;
 }
 
-/* navegador flotante capitulo/versiculo — a la derecha del boton hamburguesa */
+/* navegador de pasaje — pildora elegante junto al boton hamburguesa */
 #bib-navcap {
   position: fixed; top: 12px; left: 66px; z-index: 30;
-  display: flex; gap: 6px; align-items: center;
-  padding: 4px 6px; border-radius: 999px;
-  background: rgba(128,128,128,.14);
+  display: flex; align-items: center; gap: 5px;
+  height: 44px; padding: 0 14px; border-radius: 999px;
   border: 1px solid rgba(120,120,120,.35);
-  backdrop-filter: blur(6px);
+  background: rgba(128,128,128,.14); color: inherit;
+  font-family: 'Lora', serif; font-size: .86rem; font-weight: 600;
+  cursor: pointer; backdrop-filter: blur(6px);
+  transition: transform .12s ease;
 }
+#bib-navcap:active { transform: scale(.95); }
 #bib-navcap.oculto { display: none; }
-#bib-navcap select {
-  appearance: none; -webkit-appearance: none;
-  border: none; background: transparent; color: inherit;
-  font-family: 'Lora', serif; font-size: .88rem; font-weight: 600;
-  padding: 6px 4px; max-width: 96px; cursor: pointer; outline: none;
+.bib-navcap-flecha { font-size: .68rem; opacity: .55; }
+
+/* modal de ir al pasaje — carta elevada con blur, nada de plano */
+#bib-goto-overlay {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(15,12,18,.55);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; animation: bibGotoFundir .18s ease;
 }
-#bib-navcap select option { color: #333; }
-.tema-noche #bib-navcap select option { color: #eee; background: #1c1f24; }
+#bib-goto-overlay.oculto { display: none; }
+@keyframes bibGotoFundir {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.bib-goto-carta {
+  width: 100%; max-width: 350px;
+  border-radius: 22px; padding: 22px 20px 18px;
+  background: linear-gradient(160deg, rgba(255,255,255,.97), rgba(248,244,236,.97));
+  box-shadow: 0 24px 60px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.8);
+  border: 1px solid rgba(180,150,90,.35);
+  animation: bibGotoSubir .22s cubic-bezier(.2,.9,.3,1.2);
+  font-family: 'Lora', serif; color: #3a332a;
+}
+@keyframes bibGotoSubir {
+  from { transform: translateY(18px) scale(.96); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+.tema-noche .bib-goto-carta {
+  background: linear-gradient(160deg, rgba(38,36,44,.98), rgba(28,26,34,.98));
+  color: #e8e2d5; border-color: rgba(180,150,90,.3);
+}
+.tema-sepia .bib-goto-carta {
+  background: linear-gradient(160deg, rgba(250,240,218,.98), rgba(242,230,204,.98));
+  color: #4a3f2c;
+}
+.bib-goto-titulo {
+  font-size: 1.15rem; font-weight: 700; text-align: center; margin-bottom: 2px;
+}
+.bib-goto-libro {
+  text-align: center; font-size: .85rem; font-style: italic; opacity: .65; margin-bottom: 14px;
+}
+.bib-goto-label {
+  display: block; font-size: .72rem; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; opacity: .6; margin: 10px 0 4px;
+}
+.bib-goto-opcional { text-transform: none; font-weight: 400; }
+.bib-goto-select {
+  width: 100%; padding: 10px 12px; border-radius: 12px;
+  border: 1.5px solid rgba(160,130,80,.45);
+  background: rgba(255,255,255,.7); color: inherit;
+  font-family: 'Lora', serif; font-size: 1rem; font-weight: 600;
+  outline: none; cursor: pointer; appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px; background-repeat: no-repeat;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.08);
+  max-height: 200px;
+}
+.tema-noche .bib-goto-select { background-color: rgba(255,255,255,.08); border-color: rgba(160,130,80,.4); }
+.bib-goto-select:focus { border-color: rgba(190,150,60,.8); box-shadow: 0 0 0 3px rgba(190,150,60,.18); }
+.bib-goto-fila { display: flex; gap: 10px; }
+.bib-goto-col { flex: 1; }
+.bib-goto-botones {
+  display: flex; gap: 8px; margin-top: 18px;
+}
+.bib-goto-btn {
+  flex: 1; padding: 11px 6px; border-radius: 12px; border: none;
+  font-family: 'Lora', serif; font-size: .9rem; font-weight: 700;
+  cursor: pointer; transition: transform .1s ease, filter .15s ease;
+}
+.bib-goto-btn:active { transform: scale(.96); }
+.bib-goto-btn.primario {
+  background: linear-gradient(160deg, #b8903c, #96702a); color: #fff;
+  box-shadow: 0 4px 14px rgba(150,112,42,.45);
+}
+.bib-goto-btn.compartir {
+  background: linear-gradient(160deg, #4a6fa5, #3a5a87); color: #fff;
+  box-shadow: 0 4px 14px rgba(58,90,135,.4);
+  flex: 1.3;
+}
+.bib-goto-btn.secundario {
+  background: rgba(120,110,90,.16); color: inherit;
+  border: 1px solid rgba(120,110,90,.3);
+}
+.bib-aviso-copia {
+  position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%) translateY(20px);
+  z-index: 70; padding: 10px 20px; border-radius: 999px;
+  background: rgba(30,28,34,.92); color: #f0e8d8;
+  font-family: 'Lora', serif; font-size: .85rem;
+  opacity: 0; transition: all .3s ease; pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.bib-aviso-copia.visible { opacity: 1; transform: translateX(-50%) translateY(0); }

@@ -99,9 +99,32 @@
       '  <button data-acc="cerrar">✕ Cerrar biblia</button>' +
       '  <div style="text-align:center;font-size:.68rem;opacity:.5;padding:.3rem 0 0">versión v8 · 02:44</div>' +
       '</div>' +
-      '<div id="bib-navcap" class="oculto">' +
-      '<select id="bib-sel-cap" title="Elegir capítulo"></select>' +
-      '<select id="bib-sel-ver" title="Elegir versículo"></select>' +
+      '<button id="bib-navcap" class="oculto" title="Ir a capítulo y versículo">' +
+      '<span id="bib-navcap-pos">Cap. 1 · Vers. 1</span>' +
+      '<span class="bib-navcap-flecha">▾</span>' +
+      '</button>' +
+      '<div id="bib-goto-overlay" class="oculto">' +
+      '<div class="bib-goto-carta">' +
+      '  <div class="bib-goto-titulo">Ir al pasaje</div>' +
+      '  <div class="bib-goto-libro" id="bib-goto-libro"></div>' +
+      '  <label class="bib-goto-label">Capítulo</label>' +
+      '  <select id="bib-goto-cap" class="bib-goto-select"></select>' +
+      '  <div class="bib-goto-fila">' +
+      '    <div class="bib-goto-col">' +
+      '      <label class="bib-goto-label">Versículo desde</label>' +
+      '      <select id="bib-goto-desde" class="bib-goto-select"></select>' +
+      '    </div>' +
+      '    <div class="bib-goto-col">' +
+      '      <label class="bib-goto-label">Hasta <span class="bib-goto-opcional">(opcional)</span></label>' +
+      '      <select id="bib-goto-hasta" class="bib-goto-select"></select>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="bib-goto-botones">' +
+      '    <button class="bib-goto-btn secundario" id="bib-goto-cancelar">Cancelar</button>' +
+      '    <button class="bib-goto-btn compartir" id="bib-goto-compartir" title="Compartir el fragmento seleccionado">📤 Compartir</button>' +
+      '    <button class="bib-goto-btn primario" id="bib-goto-leer">Leer</button>' +
+      '  </div>' +
+      '</div>' +
       '</div>' +
       '<span id="bib-titulo" style="display:none"></span>' +
       '<div class="bib-cuerpo" id="bib-cuerpo" lang="es"></div>' +
@@ -142,6 +165,10 @@
     $('#bib-menu-btn').onclick = (e) => {
       e.stopPropagation();
       $('#bib-menu').classList.toggle('oculto');
+    };
+    $('#bib-navcap').onclick = (e) => {
+      e.stopPropagation();
+      abrirGoto();
     };
     document.addEventListener('click', (e) => {
       const menu = $('#bib-menu');
@@ -1117,56 +1144,118 @@ else if (acc === 'cerrar') confirmarCerrar();
     return { mapa, orden };
   }
 
-  /* dropdowns flotantes capitulo/versiculo — se pueblan una vez por libro
-     y se sincronizan con la posicion real sin pisar la eleccion del usuario */
-  function llenarVersosDe(clave, cap) {
-    const { mapa } = mapaCaps(clave);
-    const selVer = $('#bib-sel-ver');
-    if (!mapa[cap] || !selVer) return;
-    const total = Object.keys(mapa[cap].versos).length;
-    selVer.innerHTML = Array.from({ length: total }, (_, i) => '<option value="' + (i + 1) + '">Vers. ' + (i + 1) + '</option>').join('');
-  }
-
+  /* navegacion por pasaje: boton en pildora que abre el modal elegante.
+     desde es obligatorio; hasta es opcional — sin hasta, la lectura sigue normal */
   function poblarNavcap(clave) {
     const nav = $('#bib-navcap');
     if (!nav) return;
     const { orden } = mapaCaps(clave);
     if (!orden.length) { nav.classList.add('oculto'); return; }
     nav.classList.remove('oculto');
-    const selCap = $('#bib-sel-cap');
-    if (nav.dataset.libro !== clave) {
-      nav.dataset.libro = clave;
-      selCap.innerHTML = orden.map((c) => '<option value="' + c + '">Cap. ' + c + '</option>').join('');
-      llenarVersosDe(clave, orden[0]);
-      selCap.onchange = () => {
-        llenarVersosDe(clave, selCap.value);
-        saltarAVersiculo(clave, selCap.value, 1);
-      };
-      $('#bib-sel-ver').onchange = () => {
-        saltarAVersiculo(clave, selCap.value, parseInt($('#bib-sel-ver').value, 10));
-      };
-    }
   }
 
-  /* refleja en los dropdowns la posicion real — ordinal -> cap/ver */
+  /* refleja la posicion actual en la pildora — ordinal -> cap/ver */
   function sincronizarNavcap(clave, ordinal) {
     const nav = $('#bib-navcap');
     if (!nav || nav.classList.contains('oculto')) return;
+    const pos = $('#bib-navcap-pos');
     const { mapa } = mapaCaps(clave);
     for (const c of Object.keys(mapa)) {
       for (const v of Object.keys(mapa[c].versos)) {
         if (mapa[c].versos[v] === ordinal) {
-          const selCap = $('#bib-sel-cap');
-          const selVer = $('#bib-sel-ver');
-          if (selCap.value !== c) {
-            selCap.value = c;
-            llenarVersosDe(clave, c);
-          }
-          selVer.value = v;
+          pos.textContent = 'Cap. ' + c + ' · Vers. ' + v;
           return;
         }
       }
     }
+  }
+
+  /* ordena numeros de capitulo como numeros, no como texto */
+  function ordenarCaps(orden) {
+    return orden.slice().sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
+  }
+
+  function abrirGoto() {
+    const clave = capActual;
+    if (!clave) return;
+    const { orden } = mapaCaps(clave);
+    if (!orden.length) return;
+    const overlay = $('#bib-goto-overlay');
+    overlay.classList.remove('oculto');
+    $('#bib-goto-libro').textContent = tituloCorto(clave);
+    const selCap = $('#bib-goto-cap');
+    const ord = ordenarCaps(orden);
+    selCap.innerHTML = ord.map((c) => '<option value="' + c + '">Capítulo ' + c + '</option>').join('');
+    const llenarVersos = (c) => {
+      const { mapa } = mapaCaps(clave);
+      const total = Object.keys(mapa[c].versos).length;
+      const ops = Array.from({ length: total }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('');
+      $('#bib-goto-desde').innerHTML = ops;
+      $('#bib-goto-hasta').innerHTML = '<option value="">— final —</option>' + ops;
+    };
+    llenarVersos(selCap.value);
+    // preseleccionar la posicion actual de lectura
+    const pos = ($('#bib-navcap-pos').textContent.match(/Cap\. (\d+)/) || [])[1];
+    if (pos && ord.includes(pos)) {
+      selCap.value = pos;
+      llenarVersos(pos);
+    }
+    selCap.onchange = () => llenarVersos(selCap.value);
+    $('#bib-goto-cancelar').onclick = () => overlay.classList.add('oculto');
+    overlay.onclick = (e) => { if (e.target === overlay) overlay.classList.add('oculto'); };
+    $('#bib-goto-leer').onclick = () => {
+      overlay.classList.add('oculto');
+      saltarAVersiculo(clave, selCap.value, parseInt($('#bib-goto-desde').value, 10));
+    };
+    $('#bib-goto-compartir').onclick = () => compartirFragmento(clave, selCap.value);
+  }
+
+  /* texto del fragmento desde/hasta del capitulo — sin hasta, hasta el final del capitulo */
+  function textoFragmento(clave, cap, desde, hasta) {
+    const { mapa } = mapaCaps(clave);
+    const datos = capCargado(clave);
+    if (!mapa[cap] || !datos) return '';
+    const ordinales = [];
+    for (let v = desde; v <= hasta; v++) {
+      if (mapa[cap].versos[v]) ordinales.push(mapa[cap].versos[v]);
+    }
+    const porOrdinal = {};
+    datos.bloques.forEach((b) => { if (b.t === 'n') porOrdinal[b.num] = b; });
+    return ordinales.map((o) => porOrdinal[o]).filter(Boolean)
+      .map((b) => b.x.trim()).join(' ');
+  }
+
+  async function compartirFragmento(clave, cap) {
+    const desde = parseInt($('#bib-goto-desde').value, 10);
+    const hastaSel = $('#bib-goto-hasta').value;
+    const { mapa } = mapaCaps(clave);
+    const totalCap = Object.keys(mapa[cap].versos).length;
+    const hasta = hastaSel ? Math.max(parseInt(hastaSel, 10), desde) : totalCap;
+    const libro = tituloCorto(clave);
+    const cita = libro + ' ' + cap + ':' + desde + (hastaSel && hasta !== desde ? '-' + hasta : (!hastaSel ? '-' + totalCap : ''));
+    const cuerpo = textoFragmento(clave, cap, desde, hasta);
+    if (!cuerpo) return;
+    const texto = cuerpo + '\n— ' + cita + '\nLa Sagrada Biblia — Torres Amat';
+    $('#bib-goto-overlay').classList.add('oculto');
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: cita, text: texto });
+      } else {
+        await navigator.clipboard.writeText(texto);
+        avisoCopiado();
+      }
+    } catch (e) {
+      try { await navigator.clipboard.writeText(texto); avisoCopiado(); } catch (e2) {}
+    }
+  }
+
+  function avisoCopiado() {
+    const t = document.createElement('div');
+    t.className = 'bib-aviso-copia';
+    t.textContent = 'Fragmento copiado — pegalo donde querás';
+    document.body.appendChild(t);
+    setTimeout(() => t.classList.add('visible'), 20);
+    setTimeout(() => { t.classList.remove('visible'); setTimeout(() => t.remove(), 400); }, 2400);
   }
 
   function saltarAVersiculo(clave, cap, ver) {

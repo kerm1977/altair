@@ -301,7 +301,9 @@ function updateUI() {
         if (step.fullText) {
             if(btnSidebarRead) btnSidebarRead.classList.remove('prayer-btn-hidden', 'd-none');
             if(fullPrayerTitle) fullPrayerTitle.textContent = step.title;
-            if(fullPrayerText) fullPrayerText.innerHTML = step.fullText.replace(/\n/g, '<br>'); 
+            if(fullPrayerText) fullPrayerText.innerHTML = step.fullText.replace(/\n/g, '<br>');
+            const imgLectura = document.getElementById('fullPrayerImg');
+            if (imgLectura) imgLectura.src = 'img/medals/' + currentDevotion + '.jpg'; 
             // candado: hay lectura obligatoria en este paso
             lecturaPendiente = true;
             if (btnNextFloat) {

@@ -131,7 +131,7 @@
         });
         FTP.addListener('tribalPing', function () {
             L('ping recibido — modal de conexión');
-            modalViva();
+            if (ES_NATIVO) modalViva();
         });
         L('listeners tribalOta/tribalPing armados');
     } else L('TribalFtp.addListener NO disponible — push muerto');
@@ -209,12 +209,14 @@
     // ---------------- modal «última OTA aplicada» ----------------
     var O = window.AF_OTA;
     L('stamp=' + (O && O.ts) + ' · seen=' + lsGet(SEEN));
-    if (O && O.ts && O.ts !== lsGet(SEEN)) {
+    if (ES_NATIVO && O && O.ts && O.ts !== lsGet(SEEN)) {
         lsSet(SEEN, O.ts);
         setTimeout(function () {
             overlay('OTA aplicada',
                 (O.ts || '') + '<br>' + (O.files || 0) +
                 ' archivo(s) enviados desde la PC');
         }, 600);
+    } else if (O && O.ts) {
+        lsSet(SEEN, O.ts);   // en navegador se marca vista sin molestar
     }
 })();

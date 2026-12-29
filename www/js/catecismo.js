@@ -75,9 +75,9 @@
       '  <button data-acc="notas">📝 Mis notas guardadas</button>' +
       '  <button data-acc="marcador-guardar">🔖 Guardar marcador aquí</button>' +
       '  <button data-acc="marcador-ir">📍 Ir al marcador</button>' +
-      '  <button data-acc="mas">A+ Aumentar letra</button>' +
-      '  <button data-acc="menos">A− Disminuir letra</button>' +
+      '  <button data-acc="formatos">🖋 Formatos de lectura</button>' +
       '  <button data-acc="tema">◐ Color del tema</button>' +
+      '  <button data-acc="anclar" id="cat-acc-anclar">📌 Anclar a la vista principal</button>' +
       '  <button data-acc="cerrar">✕ Cerrar catecismo</button>' +
       '</div>' +
       '<div class="cat-cuerpo" id="cat-cuerpo"></div>' +
@@ -134,11 +134,34 @@
       else if (acc === 'notas') mostrarNotas();
       else if (acc === 'marcador-guardar') guardarMarcador(true);
       else if (acc === 'marcador-ir') irAlMarcador();
-      else if (acc === 'mas') ajustarLetra(2);
-      else if (acc === 'menos') ajustarLetra(-2);
+      else if (acc === 'formatos') toggleFormatos();
       else if (acc === 'tema') ciclarTema();
+      else if (acc === 'anclar') toggleAncla();
       else if (acc === 'cerrar') cerrar();
     });
+    // paso de hoja: deslizar o tocar los bordes (sin romper la seleccion de texto)
+    const cuerpoNav = el.querySelector('#cat-cuerpo');
+    let toqueX = null, toqueY = null;
+    cuerpoNav.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) { toqueX = e.touches[0].clientX; toqueY = e.touches[0].clientY; }
+    }, { passive: true });
+    cuerpoNav.addEventListener('touchend', (e) => {
+      if (toqueX === null) return;
+      const dx = e.changedTouches[0].clientX - toqueX;
+      const dy = e.changedTouches[0].clientY - toqueY;
+      toqueX = null;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < 60) {
+        cambiarHoja(dx < 0 ? 1 : -1);   // deslizar a la izquierda avanza, a la derecha retrocede
+      }
+    }, { passive: true });
+    cuerpoNav.addEventListener('click', (e) => {
+      if (window.getSelection().toString()) return;           // hay seleccion — no es paso de hoja
+      if (e.target.closest('.nro,.nota-ind,a,button')) return; // toco un control
+      const x = e.clientX / window.innerWidth;
+      if (x < 0.22) cambiarHoja(-1);
+      else if (x > 0.78) cambiarHoja(1);
+    });
+
     $('#cat-nota-cancelar').onclick = () => $('#cat-nota-modal').classList.remove('visible');
     $('#cat-nota-guardar').onclick = guardarNota;
     $('#cat-nota-eliminar').onclick = eliminarNota;
@@ -161,6 +184,7 @@
     el.classList.remove('tema-claro', 'tema-sepia', 'tema-noche');
     el.classList.add('tema-' + (p.tema || 'claro'));
     $('#cat-cuerpo').style.fontSize = (p.letra || 19) + 'px';
+    $('#cat-cuerpo').style.lineHeight = (p.inter || 1.75);
   }
 
   function ciclarTema() {
@@ -179,6 +203,7 @@
   function cerrar() {
     $('#lector-catecismo').classList.add('oculto');
     document.body.style.overflow = '';
+    refrescarAncla();
   }
 
   async function abrir() {
@@ -186,6 +211,7 @@
     aplicarPrefs();
     $('#lector-catecismo').classList.remove('oculto');
     document.body.style.overflow = 'hidden';
+    refrescarAncla();
     await cargarDatos();
     const marc = leerMarcador();
     if (marc && DATOS[marc.cap]) {
@@ -230,13 +256,125 @@
     });
   }
 
-  function renderCapitulo(clave, scrollANum) {
-    capActual = clave;
+  /* ---------- ancla a la vista principal ---------- */
+  function anclaActiva() {
+    return !!prefs().anclado;
+  }
+
+  function construirAncla() {
+    if ($('#cat-ancla')) return;
+    const b = document.createElement('button');
+    b.id = 'cat-ancla';
+    b.innerHTML = '📖 <span>Catecismo</span>';
+    b.onclick = () => abrir();
+    document.body.appendChild(b);
+  }
+
+  function refrescarAncla() {
+    construirAncla();
+    const b = $('#cat-ancla');
+    const lectorAbierto = $('#lector-catecismo') && !$('#lector-catecismo').classList.contains('oculto');
+    b.style.display = (anclaActiva() && !lectorAbierto) ? '' : 'none';
+    const op = $('#cat-acc-anclar');
+    if (op) op.textContent = anclaActiva() ? '📌 Desanclar de la vista principal' : '📌 Anclar a la vista principal';
+  }
+
+  function toggleAncla() {
+    const p = prefs();
+    p.anclado = !p.anclado;
+    guardarPrefs(p);
+    refrescarAncla();
+  }
+
+  /* ---------- formatos de lectura ---------- */
+  function construirFormatos() {
+    if ($('#cat-formatos')) return;
+    const f = document.createElement('div');
+    f.id = 'cat-formatos';
+    f.className = 'oculto';
+    f.innerHTML =
+      '<div class="fmt-fila"><span>Letra</span>' +
+      '  <button data-fmt="letra-menos">A−</button>' +
+      '  <button data-fmt="letra-mas">A+</button></div>' +
+      '<div class="fmt-fila"><span>Interlineado</span>' +
+      '  <button data-fmt="inter-menos">−</button>' +
+      '  <button data-fmt="inter-mas">+</button></div>';
+    $('#lector-catecismo').appendChild(f);
+    f.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-fmt]');
+      if (!b) return;
+      const acc = b.dataset.fmt;
+      if (acc === 'letra-mas') ajustarLetra(2);
+      else if (acc === 'letra-menos') ajustarLetra(-2);
+      else if (acc === 'inter-mas') ajustarInterlineado(0.1);
+      else if (acc === 'inter-menos') ajustarInterlineado(-0.1);
+    });
+    document.addEventListener('click', (e) => {
+      if (!f.classList.contains('oculto') && !f.contains(e.target)) f.classList.add('oculto');
+    });
+  }
+
+  function toggleFormatos() {
+    construirFormatos();
+    $('#cat-formatos').classList.toggle('oculto');
+  }
+
+  function ajustarInterlineado(delta) {
+    const p = prefs();
+    p.inter = Math.min(2.4, Math.max(1.2, Math.round(((p.inter || 1.75) + delta) * 10) / 10));
+    guardarPrefs(p);
+    aplicarPrefs();
+  }
+
+  /* ---------- hojas del libro: paginacion y paso de hoja ---------- */
+  const NUMS_POR_HOJA = 8;
+  let paginaActual = 0;
+  let paginasCache = [];
+
+  function paginar(bloques) {
+    const paginas = [];
+    let actual = [];
+    let cuenta = 0;
+    for (const b of bloques) {
+      // un encabezado principal abre hoja nueva si ya hay contenido — las partes respiran
+      if (b.t === 'h' && cuenta > 0 && actual.length) {
+        paginas.push(actual);
+        actual = [];
+        cuenta = 0;
+      }
+      actual.push(b);
+      if (b.t === 'n') cuenta++;
+      if (cuenta >= NUMS_POR_HOJA) {
+        paginas.push(actual);
+        actual = [];
+        cuenta = 0;
+      }
+    }
+    if (actual.length) paginas.push(actual);
+    return paginas.length ? paginas : [[]];
+  }
+
+  function hojaDeNumeral(num) {
+    for (let i = 0; i < paginasCache.length; i++) {
+      if (paginasCache[i].some((b) => b.t === 'n' && b.num === num)) return i;
+    }
+    return 0;
+  }
+
+  function cambiarHoja(delta) {
+    const nueva = paginaActual + delta;
+    if (nueva < 0 || nueva >= paginasCache.length) return;
+    renderHoja(nueva);
+  }
+
+  function renderHoja(idx) {
+    paginaActual = idx;
+    const clave = capActual;
     const cap = DATOS[clave];
     const m = marcas();
     const n = notas();
     let html = '';
-    cap.bloques.forEach((b) => {
+    paginasCache[idx].forEach((b) => {
       if (b.t === 'h') {
         html += '<h4>' + b.x + '</h4>';
       } else if (b.t === 'n') {
@@ -255,19 +393,30 @@
     const cuerpo = $('#cat-cuerpo');
     cuerpo.innerHTML = html;
     cuerpo.scrollTop = 0;
-    $('#cat-titulo').textContent = (cap.titulo || 'Catecismo').replace(/^Catecismo[^,]*,\s*/i, '').slice(0, 60);
     cuerpo.querySelectorAll('.nro').forEach((nro) => {
       nro.onclick = (e) => {
         const p = e.target.closest('.cat-num');
         abrirNota(p.dataset.cap, parseInt(p.dataset.num, 10));
       };
     });
-    if (scrollANum) {
-      setTimeout(() => {
-        const dest = document.getElementById('num-' + scrollANum);
-        if (dest) dest.scrollIntoView({ block: 'center' });
-      }, 60);
+    // indicador de hoja
+    let ind = $('#cat-hoja-ind');
+    if (!ind) {
+      ind = document.createElement('div');
+      ind.id = 'cat-hoja-ind';
+      $('#lector-catecismo').appendChild(ind);
     }
+    ind.textContent = 'Hoja ' + (idx + 1) + ' de ' + paginasCache.length;
+    ind.style.display = paginasCache.length > 1 ? '' : 'none';
+  }
+
+  function renderCapitulo(clave, scrollANum) {
+    capActual = clave;
+    const cap = DATOS[clave];
+    paginasCache = paginar(cap.bloques);
+    paginaActual = scrollANum ? hojaDeNumeral(scrollANum) : 0;
+    renderHoja(paginaActual);
+    $('#cat-titulo').textContent = (cap.titulo || 'Catecismo').replace(/^Catecismo[^,]*,\s*/i, '').slice(0, 60);
   }
 
   /* ---------- marcador de 4 colores ---------- */
@@ -616,6 +765,13 @@
       };
     });
   }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const p = prefs();
+      if (p.anclado) refrescarAncla();
+    } catch (e) {}
+  });
 
   window.abrirCatecismo = abrir;
 })();

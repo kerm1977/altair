@@ -121,6 +121,9 @@
 }
 .modal-backdrop.show{opacity:1}
 </style>
+<style>
+.orac-hr-difuso{border:0;height:2px;margin:.4rem 1.2rem .9rem;background:linear-gradient(90deg,transparent 0%,#96702a 20%,#c9a545 50%,#96702a 80%,transparent 100%);opacity:.85}
+</style>
 </head>
 <body>
 
@@ -1186,6 +1189,7 @@ document.addEventListener('DOMContentLoaded', function(){
                         <button type="button" class="btn-close position-absolute" style="top:14px;right:16px" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     </div>
                     <div class="modal-body pt-2 text-secondary lh-lg" id="oracion-cuerpo"></div>
+                    <hr class="orac-hr-difuso">
                     <div class="modal-footer border-0 pt-0 pb-3 d-flex justify-content-evenly align-items-center">
                         <button type="button" class="btn btn-success orac-btn-redondo" id="orac-compartir-wa" title="Compartir por WhatsApp"><i class="bi bi-whatsapp"></i></button>
                         <button type="button" class="btn btn-primary orac-btn-redondo" id="orac-compartir-email" title="Compartir por correo"><i class="bi bi-envelope"></i></button>

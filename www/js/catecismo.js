@@ -230,6 +230,7 @@ else if (acc === 'cerrar') confirmarCerrar();
     const p = prefs();
     p.letra = Math.min(30, Math.max(14, (p.letra || 19) + delta));
     guardarPrefs(p); aplicarPrefs();
+    pintarNumerosFmt();
   }
 
   function cerrar() {
@@ -369,10 +370,10 @@ else if (acc === 'cerrar') confirmarCerrar();
     f.id = 'cat-formatos';
     f.className = 'oculto';
     f.innerHTML =
-      '<div class="fmt-fila"><span>Letra</span>' +
+      '<div class="fmt-fila"><span>Letra <span id="fmt-letra-num" class="fmt-num"></span></span>' +
       '  <button data-fmt="letra-menos">A−</button>' +
       '  <button data-fmt="letra-mas">A+</button></div>' +
-      '<div class="fmt-fila"><span>Interlineado</span>' +
+      '<div class="fmt-fila"><span>Interlineado <span id="fmt-inter-num" class="fmt-num"></span></span>' +
       '  <button data-fmt="inter-menos">−</button>' +
       '  <button data-fmt="inter-mas">+</button></div>' +
       '<div class="fmt-fila"><span>Alineado</span>' +
@@ -416,7 +417,16 @@ else if (acc === 'cerrar') confirmarCerrar();
     pintarAlineado();
   }
 
+  function pintarNumerosFmt() {
+    const p = prefs();
+    const ln = document.getElementById('fmt-letra-num');
+    if (ln) ln.textContent = '(' + (p.letra || 19) + ')';
+    const inum = document.getElementById('fmt-inter-num');
+    if (inum) inum.textContent = '(' + (p.inter || 1.75).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + ')';
+  }
+
   function pintarAlineado() {
+    pintarNumerosFmt();
     const p = prefs();
     const actual = p.alineado || 'justify';
     document.querySelectorAll('#cat-formatos [data-fmt^="alin-"]').forEach((b) => {
@@ -430,6 +440,7 @@ else if (acc === 'cerrar') confirmarCerrar();
     p.inter = Math.min(2.4, Math.max(1.2, Math.round(((p.inter || 1.75) + delta) * 10) / 10));
     guardarPrefs(p);
     aplicarPrefs();
+    pintarNumerosFmt();
   }
 
   /* ---------- hojas del libro: paginacion y paso de hoja ---------- */

@@ -301,3 +301,5 @@
   border: none; border-radius: 8px; padding: .55rem 1rem; font-weight: 700; flex: 1;
 }
 #cat-cerrar-modal .cancelar { background: #e9ecef; color: #333; }
+
+.fmt-num { opacity: .55; font-size: .85em; font-weight: 400; }

@@ -15,7 +15,12 @@ with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
             z.write(p, os.path.relpath(p, 'www'))
 os.makedirs('/tmp/ota_remoto', exist_ok=True)
 open('/tmp/ota_remoto/bundle.zip', 'wb').write(buf.getvalue())
-ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+# el sello remoto usa el MISMO ts canonico del contenido (www/js/ota_stamp.js)
+# asi un mismo contenido es la misma version en los dos canales — sin bucles
+import re
+src = open('www/js/ota_stamp.js', encoding='utf-8').read()
+mm = re.search(r"ts:\s*'([^']+)'", src)
+ts = mm.group(1) if mm else datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 json.dump({'ts': ts}, open('/tmp/ota_remoto/stamp.json', 'w'))
 print('bundle+stamp listos, ts', ts)
 PYEOF

@@ -573,6 +573,7 @@ else if (acc === 'cerrar') confirmarCerrar();
     // paso continuo: cruzar al capitulo vecino
     const vecino = capituloVecino(delta);
     if (!vecino) return;
+    if (fragmentoActivo) { fragmentoActivo = null; pintarChipFragmento(); }
     capActual = vecino;
     cargarCapitulo(vecino).then((capV) => {
       if (capActual !== vecino) return;
@@ -644,8 +645,10 @@ else if (acc === 'cerrar') confirmarCerrar();
     capActual = clave;
     const cap = await cargarCapitulo(clave);
     if (capActual !== clave) return;  // el usuario salto a otro mientras cargaba
-    paginasCache = paginar(cap.bloques);
+    const frag = (fragmentoActivo && fragmentoActivo.clave === clave) ? fragmentoActivo : null;
+    paginasCache = paginar(frag ? bloquesDelFragmento(cap, frag) : cap.bloques);
     poblarNavcap(clave);
+    pintarChipFragmento();
     paginaActual = scrollANum ? hojaDeVersiculo(scrollANum) : 0;
     renderHoja(paginaActual);
     $('#bib-titulo').textContent = tituloCorto(clave).slice(0, 60);
@@ -1291,7 +1294,18 @@ else if (acc === 'cerrar') confirmarCerrar();
     overlay.onclick = (e) => { if (e.target === overlay) overlay.classList.add('oculto'); };
     $('#bib-goto-leer').onclick = () => {
       overlay.classList.add('oculto');
-      saltarAVersiculo(clave, gotoEstado.cap, gotoEstado.desde);
+      if (gotoEstado.hasta) {
+        // fragmento acotado: solo el tramo desde-hasta existe en la vista
+        const hastaReal = Math.max(gotoEstado.hasta, gotoEstado.desde);
+        fragmentoActivo = { clave, cap: gotoEstado.cap, desde: gotoEstado.desde, hasta: hastaReal };
+        const { mapa } = mapaCaps(clave);
+        const ordinal = (mapa[gotoEstado.cap] && mapa[gotoEstado.cap].versos[gotoEstado.desde]) || 1;
+        renderCapitulo(clave, ordinal);
+      } else {
+        fragmentoActivo = null;
+        pintarChipFragmento();
+        saltarAVersiculo(clave, gotoEstado.cap, gotoEstado.desde);
+      }
     };
     $('#bib-goto-compartir').onclick = () => compartirFragmento(clave, gotoEstado.cap);
   }
@@ -1342,6 +1356,53 @@ else if (acc === 'cerrar') confirmarCerrar();
     document.body.appendChild(t);
     setTimeout(() => t.classList.add('visible'), 20);
     setTimeout(() => { t.classList.remove('visible'); setTimeout(() => t.remove(), 400); }, 2400);
+  }
+
+  /* modo fragmento: la vista muestra SOLO el tramo desde-hasta elegido */
+  let fragmentoActivo = null;   // {clave, cap, desde, hasta}
+
+  function bloquesDelFragmento(cap, frag) {
+    const salida = [];
+    let capCorriente = null;
+    for (const b of cap.bloques) {
+      if (b.t === 'h') {
+        const mh = b.x.match(/(\d+)\s*$/);
+        capCorriente = mh ? mh[1] : capCorriente;
+        if (String(capCorriente) === String(frag.cap)) salida.push(b);
+      } else if (b.t === 'n') {
+        if (String(b.cap) !== String(frag.cap)) continue;
+        if (b.v >= frag.desde && b.v <= frag.hasta) salida.push(b);
+      }
+    }
+    return salida;
+  }
+
+  function pintarChipFragmento() {
+    let chip = $('#bib-frag-chip');
+    if (!fragmentoActivo) {
+      if (chip) chip.classList.add('oculto');
+      return;
+    }
+    if (!chip) {
+      chip = document.createElement('button');
+      chip.id = 'bib-frag-chip';
+      chip.type = 'button';
+      $('#lector-biblia').appendChild(chip);
+      chip.onclick = () => {
+        const clave = fragmentoActivo.clave;
+        const cap = fragmentoActivo.cap;
+        const desde = fragmentoActivo.desde;
+        fragmentoActivo = null;
+        pintarChipFragmento();
+        // volver a la lectura completa en la posicion donde estaba
+        const { mapa } = mapaCaps(clave);
+        const ordinal = (mapa[String(cap)] && mapa[String(cap)].versos[desde]) || 1;
+        renderCapitulo(clave, ordinal);
+      };
+    }
+    const f = fragmentoActivo;
+    chip.innerHTML = '<span class="frag-texto">Fragmento ' + f.cap + ':' + f.desde + '–' + f.hasta + '</span><span class="frag-x">✕ lectura completa</span>';
+    chip.classList.remove('oculto');
   }
 
   function saltarAVersiculo(clave, cap, ver) {

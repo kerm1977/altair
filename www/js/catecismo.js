@@ -215,6 +215,8 @@
     el.classList.add('tema-' + (p.tema || 'claro'));
     $('#cat-cuerpo').style.fontSize = (p.letra || 19) + 'px';
     $('#cat-cuerpo').style.lineHeight = (p.inter || 1.75);
+    $('#cat-cuerpo').classList.remove('alin-left', 'alin-center', 'alin-right', 'alin-justify');
+    $('#cat-cuerpo').classList.add('alin-' + (p.alineado || 'justify'));
   }
 
   function ciclarTema() {
@@ -347,7 +349,12 @@
       '  <button data-fmt="letra-mas">A+</button></div>' +
       '<div class="fmt-fila"><span>Interlineado</span>' +
       '  <button data-fmt="inter-menos">−</button>' +
-      '  <button data-fmt="inter-mas">+</button></div>';
+      '  <button data-fmt="inter-mas">+</button></div>' +
+      '<div class="fmt-fila"><span>Alineado</span>' +
+      '  <button data-fmt="alin-left" title="Izquierda">⯇</button>' +
+      '  <button data-fmt="alin-center" title="Centrado">≡</button>' +
+      '  <button data-fmt="alin-right" title="Derecha">⯈</button>' +
+      '  <button data-fmt="alin-justify" title="Justificado">☰</button></div>';
     $('#lector-catecismo').appendChild(f);
     f.addEventListener('click', (e) => {
       const b = e.target.closest('[data-fmt]');
@@ -357,6 +364,10 @@
       else if (acc === 'letra-menos') ajustarLetra(-2);
       else if (acc === 'inter-mas') ajustarInterlineado(0.1);
       else if (acc === 'inter-menos') ajustarInterlineado(-0.1);
+      else if (acc === 'alin-left') ajustarAlineado('left');
+      else if (acc === 'alin-center') ajustarAlineado('center');
+      else if (acc === 'alin-right') ajustarAlineado('right');
+      else if (acc === 'alin-justify') ajustarAlineado('justify');
     });
     document.addEventListener('click', (e) => {
       if (f.classList.contains('oculto')) return;
@@ -369,6 +380,24 @@
   function toggleFormatos() {
     construirFormatos();
     $('#cat-formatos').classList.toggle('oculto');
+    pintarAlineado();
+  }
+
+  function ajustarAlineado(modo) {
+    const p = prefs();
+    p.alineado = modo;
+    guardarPrefs(p);
+    aplicarPrefs();
+    pintarAlineado();
+  }
+
+  function pintarAlineado() {
+    const p = prefs();
+    const actual = p.alineado || 'justify';
+    document.querySelectorAll('#cat-formatos [data-fmt^="alin-"]').forEach((b) => {
+      const mapa = { 'alin-left': 'left', 'alin-center': 'center', 'alin-right': 'right', 'alin-justify': 'justify' };
+      b.classList.toggle('fmt-activo', mapa[b.dataset.fmt] === actual);
+    });
   }
 
   function ajustarInterlineado(delta) {

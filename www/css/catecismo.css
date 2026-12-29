@@ -255,3 +255,11 @@
 
 #cat-indice .cap-rango { display: block; font-size: .72rem; opacity: .5; font-weight: 400; }
 #cat-indice .cap-texto { flex: 1; }
+
+/* alineado del texto de lectura */
+.cat-cuerpo.alin-left p, .cat-cuerpo.alin-left .cat-num { text-align: left; }
+.cat-cuerpo.alin-center p, .cat-cuerpo.alin-center .cat-num { text-align: center; }
+.cat-cuerpo.alin-right p, .cat-cuerpo.alin-right .cat-num { text-align: right; }
+.cat-cuerpo.alin-justify p, .cat-cuerpo.alin-justify .cat-num { text-align: justify; }
+#cat-formatos .fmt-activo { background: #6f42c1; color: #fff; border-color: #6f42c1; }
+#cat-formatos .fmt-fila button { min-width: 34px; }

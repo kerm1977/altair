@@ -972,7 +972,7 @@ document.addEventListener('click', function (e) {
 </div>
 
 <!-- mini reproductor flotante -->
-<div id="musica-player" style="display:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:2140;background:#fff;border-radius:25px;box-shadow:0 6px 22px rgba(0,0,0,.25);padding:6px 12px;align-items:center;gap:8px;max-width:92%">
+<div id="musica-player" style="display:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:2140;background:rgba(255,255,255,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:25px;box-shadow:0 6px 22px rgba(0,0,0,.25);padding:6px 12px;align-items:center;gap:8px;max-width:92%;border:1px solid rgba(255,255,255,.5)">
     <button class="btn btn-sm btn-danger rounded-circle" onclick="musicaApp.togglePlay()" title="Play / Pausa" style="width:32px;height:32px;padding:0"><i class="bi bi-play-fill" id="musica-play-icono"></i></button>
     <button class="btn btn-sm btn-outline-danger rounded-circle" onclick="musicaApp.detener()" title="Detener" style="width:32px;height:32px;padding:0"><i class="bi bi-stop-fill"></i></button>
     <span id="musica-sonando" class="small text-truncate" style="max-width:170px"></span>

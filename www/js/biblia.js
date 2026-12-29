@@ -108,16 +108,20 @@
       '  <div class="bib-goto-titulo">Ir al pasaje</div>' +
       '  <div class="bib-goto-libro" id="bib-goto-libro"></div>' +
       '  <label class="bib-goto-label">Capítulo</label>' +
-      '  <select id="bib-goto-cap" class="bib-goto-select"></select>' +
+      '  <button type="button" id="bib-goto-cap" class="bib-goto-campo" data-campo="cap"><span class="bib-goto-valor">1</span><span class="bib-goto-chevron">▾</span></button>' +
       '  <div class="bib-goto-fila">' +
       '    <div class="bib-goto-col">' +
       '      <label class="bib-goto-label">Versículo desde</label>' +
-      '      <select id="bib-goto-desde" class="bib-goto-select"></select>' +
+      '      <button type="button" id="bib-goto-desde" class="bib-goto-campo" data-campo="desde"><span class="bib-goto-valor">1</span><span class="bib-goto-chevron">▾</span></button>' +
       '    </div>' +
       '    <div class="bib-goto-col">' +
       '      <label class="bib-goto-label">Hasta <span class="bib-goto-opcional">(opcional)</span></label>' +
-      '      <select id="bib-goto-hasta" class="bib-goto-select"></select>' +
+      '      <button type="button" id="bib-goto-hasta" class="bib-goto-campo" data-campo="hasta"><span class="bib-goto-valor">final</span><span class="bib-goto-chevron">▾</span></button>' +
       '    </div>' +
+      '  </div>' +
+      '  <div id="bib-goto-rejilla-caja" class="oculto">' +
+      '    <div id="bib-goto-rejilla-titulo"></div>' +
+      '    <div id="bib-goto-rejilla"></div>' +
       '  </div>' +
       '  <div class="bib-goto-botones">' +
       '    <button class="bib-goto-btn secundario" id="bib-goto-cancelar">Cancelar</button>' +
@@ -1175,6 +1179,79 @@ else if (acc === 'cerrar') confirmarCerrar();
     return orden.slice().sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0));
   }
 
+  /* estado del selector de pasaje */
+  const gotoEstado = { cap: '1', desde: 1, hasta: 0 };  // hasta 0 = final
+
+  function gotoValor(campo) {
+    return gotoEstado[campo];
+  }
+
+  function pintarCampo(campo) {
+    const el = $('#bib-goto-' + campo);
+    if (!el) return;
+    const span = el.querySelector('.bib-goto-valor');
+    if (campo === 'cap') span.textContent = 'Capítulo ' + gotoEstado.cap;
+    else if (campo === 'desde') span.textContent = String(gotoEstado.desde);
+    else span.textContent = gotoEstado.hasta ? String(gotoEstado.hasta) : 'final';
+  }
+
+  /* rejilla numerica elegante — reemplaza los selectores planos del sistema */
+  function abrirRejilla(campo) {
+    const clave = capActual;
+    const { mapa, orden } = mapaCaps(clave);
+    const caja = $('#bib-goto-rejilla-caja');
+    const rejilla = $('#bib-goto-rejilla');
+    const titulo = $('#bib-goto-rejilla-titulo');
+    let numeros = [];
+    let conFinal = false;
+    if (campo === 'cap') {
+      numeros = ordenarCaps(orden).map((c) => parseInt(c, 10));
+      titulo.textContent = 'Elegí el capítulo';
+    } else {
+      const total = Object.keys(mapa[gotoEstado.cap].versos).length;
+      numeros = Array.from({ length: total }, (_, i) => i + 1);
+      conFinal = (campo === 'hasta');
+      titulo.textContent = campo === 'desde' ? 'Versículo desde' : 'Versículo hasta — o dejalo en final';
+    }
+    const actual = gotoValor(campo);
+    let html = '';
+    if (conFinal) {
+      html += '<button type="button" class="bib-celda celda-final' + (!actual ? ' elegida' : '') + '" data-n="0">final</button>';
+    }
+    numeros.forEach((n) => {
+      const esElegido = (campo === 'cap' && String(n) === String(gotoEstado.cap)) ||
+        (campo !== 'cap' && n === actual);
+      html += '<button type="button" class="bib-celda' + (esElegido ? ' elegida' : '') + '" data-n="' + n + '">' + n + '</button>';
+    });
+    rejilla.innerHTML = html;
+    caja.classList.remove('oculto');
+    rejilla.querySelectorAll('.bib-celda').forEach((celda) => {
+      celda.onclick = () => {
+        const n = parseInt(celda.dataset.n, 10);
+        if (campo === 'cap') {
+          gotoEstado.cap = String(n);
+          gotoEstado.desde = 1;
+          gotoEstado.hasta = 0;
+          pintarCampo('desde');
+          pintarCampo('hasta');
+        } else if (campo === 'desde') {
+          gotoEstado.desde = n;
+          if (gotoEstado.hasta && gotoEstado.hasta < n) gotoEstado.hasta = 0;
+          pintarCampo('hasta');
+        } else {
+          gotoEstado.hasta = n;
+        }
+        pintarCampo(campo);
+        caja.classList.add('oculto');
+      };
+    });
+    // la celda elegida queda a la vista sin buscarla
+    setTimeout(() => {
+      const el = rejilla.querySelector('.elegida');
+      if (el) el.scrollIntoView({ block: 'center' });
+    }, 30);
+  }
+
   function abrirGoto() {
     const clave = capActual;
     if (!clave) return;
@@ -1183,31 +1260,40 @@ else if (acc === 'cerrar') confirmarCerrar();
     const overlay = $('#bib-goto-overlay');
     overlay.classList.remove('oculto');
     $('#bib-goto-libro').textContent = tituloCorto(clave);
-    const selCap = $('#bib-goto-cap');
-    const ord = ordenarCaps(orden);
-    selCap.innerHTML = ord.map((c) => '<option value="' + c + '">Capítulo ' + c + '</option>').join('');
-    const llenarVersos = (c) => {
-      const { mapa } = mapaCaps(clave);
-      const total = Object.keys(mapa[c].versos).length;
-      const ops = Array.from({ length: total }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('');
-      $('#bib-goto-desde').innerHTML = ops;
-      $('#bib-goto-hasta').innerHTML = '<option value="">— final —</option>' + ops;
-    };
-    llenarVersos(selCap.value);
+    $('#bib-goto-rejilla-caja').classList.add('oculto');
     // preseleccionar la posicion actual de lectura
-    const pos = ($('#bib-navcap-pos').textContent.match(/Cap\. (\d+)/) || [])[1];
-    if (pos && ord.includes(pos)) {
-      selCap.value = pos;
-      llenarVersos(pos);
+    const mpos = ($('#bib-navcap-pos').textContent.match(/Cap\. (\d+) · Vers\. (\d+)/) || []);
+    if (mpos[1] && orden.includes(mpos[1])) {
+      gotoEstado.cap = mpos[1];
+      gotoEstado.desde = parseInt(mpos[2], 10) || 1;
+    } else {
+      gotoEstado.cap = ordenarCaps(orden)[0];
+      gotoEstado.desde = 1;
     }
-    selCap.onchange = () => llenarVersos(selCap.value);
+    gotoEstado.hasta = 0;
+    pintarCampo('cap');
+    pintarCampo('desde');
+    pintarCampo('hasta');
+    ['cap', 'desde', 'hasta'].forEach((campo) => {
+      $('#bib-goto-' + campo).onclick = (e) => {
+        e.stopPropagation();
+        const caja = $('#bib-goto-rejilla-caja');
+        // tocar el mismo campo otra vez cierra la rejilla
+        if (!caja.classList.contains('oculto') && caja.dataset.campo === campo) {
+          caja.classList.add('oculto');
+          return;
+        }
+        caja.dataset.campo = campo;
+        abrirRejilla(campo);
+      };
+    });
     $('#bib-goto-cancelar').onclick = () => overlay.classList.add('oculto');
     overlay.onclick = (e) => { if (e.target === overlay) overlay.classList.add('oculto'); };
     $('#bib-goto-leer').onclick = () => {
       overlay.classList.add('oculto');
-      saltarAVersiculo(clave, selCap.value, parseInt($('#bib-goto-desde').value, 10));
+      saltarAVersiculo(clave, gotoEstado.cap, gotoEstado.desde);
     };
-    $('#bib-goto-compartir').onclick = () => compartirFragmento(clave, selCap.value);
+    $('#bib-goto-compartir').onclick = () => compartirFragmento(clave, gotoEstado.cap);
   }
 
   /* texto del fragmento desde/hasta del capitulo — sin hasta, hasta el final del capitulo */
@@ -1226,11 +1312,11 @@ else if (acc === 'cerrar') confirmarCerrar();
   }
 
   async function compartirFragmento(clave, cap) {
-    const desde = parseInt($('#bib-goto-desde').value, 10);
-    const hastaSel = $('#bib-goto-hasta').value;
+    const desde = gotoEstado.desde;
     const { mapa } = mapaCaps(clave);
     const totalCap = Object.keys(mapa[cap].versos).length;
-    const hasta = hastaSel ? Math.max(parseInt(hastaSel, 10), desde) : totalCap;
+    const hasta = gotoEstado.hasta ? Math.max(gotoEstado.hasta, desde) : totalCap;
+    const hastaSel = gotoEstado.hasta ? '1' : '';
     const libro = tituloCorto(clave);
     const cita = libro + ' ' + cap + ':' + desde + (hastaSel && hasta !== desde ? '-' + hasta : (!hastaSel ? '-' + totalCap : ''));
     const cuerpo = textoFragmento(clave, cap, desde, hasta);

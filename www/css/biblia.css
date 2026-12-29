@@ -423,20 +423,61 @@
   text-transform: uppercase; opacity: .6; margin: 10px 0 4px;
 }
 .bib-goto-opcional { text-transform: none; font-weight: 400; }
-.bib-goto-select {
+/* campo elegante que abre la cuadricula — nada de selectores planos del sistema */
+.bib-goto-campo {
   width: 100%; padding: 10px 12px; border-radius: 12px;
   border: 1.5px solid rgba(160,130,80,.45);
   background: rgba(255,255,255,.7); color: inherit;
-  font-family: 'Lora', serif; font-size: 1rem; font-weight: 600;
-  outline: none; cursor: pointer; appearance: none; -webkit-appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
-  background-size: 5px 5px; background-repeat: no-repeat;
+  font-family: 'Lora', serif; font-size: .95rem; font-weight: 600;
+  cursor: pointer; display: flex; justify-content: space-between; align-items: center;
   box-shadow: inset 0 1px 3px rgba(0,0,0,.08);
-  max-height: 200px;
+  transition: border-color .15s ease, box-shadow .15s ease;
 }
-.tema-noche .bib-goto-select { background-color: rgba(255,255,255,.08); border-color: rgba(160,130,80,.4); }
-.bib-goto-select:focus { border-color: rgba(190,150,60,.8); box-shadow: 0 0 0 3px rgba(190,150,60,.18); }
+.tema-noche .bib-goto-campo { background: rgba(255,255,255,.08); border-color: rgba(160,130,80,.4); }
+.bib-goto-campo:active { transform: scale(.98); }
+.bib-goto-campo:focus { border-color: rgba(190,150,60,.8); box-shadow: 0 0 0 3px rgba(190,150,60,.18); outline: none; }
+.bib-goto-chevron { font-size: .7rem; opacity: .5; }
+
+/* cuadricula numerica desplegable dentro de la carta */
+#bib-goto-rejilla-caja {
+  margin-top: 12px; border-radius: 14px; overflow: hidden;
+  border: 1px solid rgba(160,130,80,.35);
+  background: rgba(120,100,60,.07);
+  animation: bibRejillaAbrir .18s ease;
+}
+#bib-goto-rejilla-caja.oculto { display: none; }
+@keyframes bibRejillaAbrir {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#bib-goto-rejilla-titulo {
+  padding: 8px 12px; font-size: .72rem; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; opacity: .55;
+  border-bottom: 1px solid rgba(160,130,80,.25);
+  text-align: center;
+}
+#bib-goto-rejilla {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px;
+  padding: 12px; max-height: 180px; overflow-y: auto;
+}
+.bib-celda {
+  aspect-ratio: 1; border-radius: 50%; border: 1.5px solid rgba(160,130,80,.35);
+  background: rgba(255,255,255,.55); color: inherit;
+  font-family: 'Lora', serif; font-size: .92rem; font-weight: 600;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all .12s ease; padding: 0;
+}
+.tema-noche .bib-celda { background: rgba(255,255,255,.07); }
+.bib-celda:active { transform: scale(.88); }
+.bib-celda.elegida {
+  background: linear-gradient(160deg, #b8903c, #96702a); color: #fff;
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(150,112,42,.5);
+}
+.bib-celda.celda-final {
+  grid-column: span 2; aspect-ratio: auto; border-radius: 999px;
+  font-size: .8rem; font-style: italic; padding: 8px 4px;
+}
 .bib-goto-fila { display: flex; gap: 10px; }
 .bib-goto-col { flex: 1; }
 .bib-goto-botones {

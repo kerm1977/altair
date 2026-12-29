@@ -621,6 +621,23 @@ window.mostrarEntradaCatecismo = function() {
 };
 
 // --- entrada a la biblia: abre directo — el lector reanuda solo en el marcador ---
+// --- misterio del dia segun el calendario tradicional del santo rosario ---
+// gozosos: lunes y sabado | dolorosos: martes y viernes | gloriosos: miercoles y domingo | luminosos: jueves
+window.misterioDelDia = function() {
+    const dia = new Date().getDay();  // 0 domingo ... 6 sabado
+    if (dia === 1 || dia === 6) return { nombre: 'Misterios Gozosos', dias: 'lunes y sábado', hoy: true };
+    if (dia === 2 || dia === 5) return { nombre: 'Misterios Dolorosos', dias: 'martes y viernes', hoy: true };
+    if (dia === 0 || dia === 3) return { nombre: 'Misterios Gloriosos', dias: 'miércoles y domingo', hoy: true };
+    return { nombre: 'Misterios Luminosos', dias: 'jueves', hoy: true };
+};
+
+window.pintarTituloMisterio = function() {
+    const el = document.getElementById('titulo-misterio-dia');
+    if (!el) return;
+    const m = misterioDelDia();
+    el.innerHTML = '<span class="misterio-nombre">' + m.nombre + '</span><span class="misterio-dias">' + m.dias + '</span>';
+};
+
 window.mostrarEntradaBiblia = function() {
     if (typeof abrirBiblia === 'function') abrirBiblia();
 };
@@ -695,3 +712,4 @@ window.addEventListener('resize', () => {
     if (typeof renderRosary === 'function') renderRosary();
     updateUI();
 });
+pintarTituloMisterio();

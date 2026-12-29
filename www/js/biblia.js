@@ -374,10 +374,17 @@ else if (acc === 'cerrar') confirmarCerrar();
     let partePrev = '__ini__';
     let seccionPrev = '';
     let numero = 0;
+    // conteo de libros por testamento para los encabezados
+    const conteoTestamento = {};
+    ordenClaves().forEach((c) => {
+      const p = estructuraDe(c).parte;
+      conteoTestamento[p] = (conteoTestamento[p] || 0) + 1;
+    });
     ordenClaves().forEach((clave) => {
       const est = estructuraDe(clave);
       // encabezado de parte cuando cambia
       let parteNom = est.parte;
+      if (conteoTestamento[parteNom]) parteNom += ' (' + conteoTestamento[parteNom] + ' libros)';
       if (!parteNom) {
         parteNom = clave.startsWith('p2') ? 'SEGUNDA PARTE LA CELEBRACIÓN DEL MISTERIO CRISTIANO'
           : clave.startsWith('p3') ? 'TERCERA PARTE LA VIDA EN CRISTO'

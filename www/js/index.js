@@ -267,6 +267,19 @@ window.changeDevotion = function() {
 window.currentStepPublic = currentStepIndex;
 window.logicalStepsCount = logicalSteps.length;
 
+// imagen de la lectura segun la oracion del paso —
+// oremos=espiritu santo, contricion=virgen con angeles, profesion/credo=credo,
+// gloria=coro celestial, todo lo demas tras la jaculatoria=sagrada familia (nino)
+function imagenDeLectura(step) {
+    const t = (step && step.title) || '';
+    if (/oremos/i.test(t)) return 'img/oraciones/espiritu.jpg';
+    if (/contrici/i.test(t)) return 'img/oraciones/contricion.jpg';
+    if (/profesi|credo/i.test(t)) return 'img/oraciones/credo.jpg';
+    if (/gloria/i.test(t)) return 'img/oraciones/gloria.jpg';
+    if (currentDevotion === 'nino') return 'img/medals/nino.jpg';
+    return 'img/medals/' + currentDevotion + '.jpg';
+}
+
 // candado de lectura: si el paso tiene oracion larga (librito azul), la flecha
 // de pasar queda bloqueada hasta que la persona abra la lectura — nadie se
 // brinca la oracion final sin leerla
@@ -303,7 +316,7 @@ function updateUI() {
             if(fullPrayerTitle) fullPrayerTitle.textContent = step.title;
             if(fullPrayerText) fullPrayerText.innerHTML = step.fullText.replace(/\n/g, '<br>');
             const imgLectura = document.getElementById('fullPrayerImg');
-            if (imgLectura) imgLectura.src = 'img/medals/' + currentDevotion + '.jpg'; 
+            if (imgLectura) imgLectura.src = imagenDeLectura(step); 
             // candado: hay lectura obligatoria en este paso
             lecturaPendiente = true;
             if (btnNextFloat) {

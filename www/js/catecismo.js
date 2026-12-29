@@ -166,7 +166,7 @@
       else if (acc === 'formatos') toggleFormatos();
       else if (acc === 'tema') ciclarTema();
       else if (acc === 'anclar') toggleAncla();
-      else if (acc === 'cerrar') cerrar();
+else if (acc === 'cerrar') confirmarCerrar();
     });
     // paso de hoja: deslizar o tocar los bordes (sin romper la seleccion de texto)
     const cuerpoNav = el;  // los gestos cubren todo el catecismo, no solo el texto
@@ -236,6 +236,31 @@
     $('#lector-catecismo').classList.add('oculto');
     document.body.style.overflow = '';
     refrescarAncla();
+    const mc = $('#cat-cerrar-modal');
+    if (mc) mc.classList.remove('visible');
+  }
+
+  function confirmarCerrar() {
+    let mc = $('#cat-cerrar-modal');
+    if (!mc) {
+      mc = document.createElement('div');
+      mc.id = 'cat-cerrar-modal';
+      mc.innerHTML =
+        '<div class="caja" style="text-align:center">' +
+        '  <div style="font-size:2rem;margin-bottom:.3rem">📖</div>' +
+        '  <div style="font-weight:700;margin-bottom:.4rem">¿Cerrar el catecismo?</div>' +
+        '  <div style="font-size:.85rem;color:#777;margin-bottom:.9rem;line-height:1.45">Tu marcador queda guardado — la próxima vez continuarás exactamente donde vas.</div>' +
+        '  <div class="botones" style="justify-content:center">' +
+        '    <button class="cancelar" id="cat-cerrar-no">Seguir leyendo</button>' +
+        '    <button class="guardar" id="cat-cerrar-si" style="background:#6f42c1">Sí, cerrar</button>' +
+        '  </div>' +
+        '</div>';
+      document.body.appendChild(mc);
+      mc.querySelector('#cat-cerrar-no').onclick = () => mc.classList.remove('visible');
+      mc.querySelector('#cat-cerrar-si').onclick = () => cerrar();
+      mc.addEventListener('click', (e) => { if (e.target === mc) mc.classList.remove('visible'); });
+    }
+    mc.classList.add('visible');
   }
 
   async function abrir() {
@@ -435,6 +460,14 @@
     return paginas.length ? paginas : [[]];
   }
 
+  /* ---------- citas biblicas: letra mas pequena y tenue ----------
+     formato del vaticano: "Jn 17, 3", "1 Tm 2, 3-4", "Hch 4, 12", "Sal 23" */
+  const RE_CITA = /\b((?:[123]\s?)?(?:Gn|G[eé]n|Ex|Lv|Nm|Dt|Jos|Juec?|Rt|Sam|Esd|Neh|Tb|Tob|Jdt|Est|Mac|Jb|Sal|Pr|Qo|Ct|Cant|Sb|Sab|Sir|Si|Is|Jr|Jer|Lm|Ba|Bar|Ez|Dn|Os|Jl|Am|Abd|Jon|Miq|Mi|Na|Hab|So|Ag|Za|Zac|Ml|Mal|Mt|Mc|Lc|Jn|Hch|Rm|Rom|Cor|Co|Gal|Ga|Ef|Flp|Fil|Fl|Col|Tes|Ts|Tim|Tm|Tit|Tt|Flm|Heb|He|St|Sant|Ped|Jud|Ap|Cr|Re|Ts|P|S|M|R)\.?)\s+(\d+(?:\s?,\s?\d+(?:\s?[-–]\s?\d+)?)?(?:\s?;\s?\d+(?:\s?,\s?\d+(?:\s?[-–]\s?\d+)?)?)*)/g;
+
+  function marcarCitas(texto) {
+    return texto.replace(RE_CITA, '<span class="cita-biblia">$1 $2</span>');
+  }
+
   function hojaDeNumeral(num) {
     for (let i = 0; i < paginasCache.length; i++) {
       if (paginasCache[i].some((b) => b.t === 'n' && b.num === num)) return i;
@@ -474,7 +507,7 @@
         html += '<h4>' + b.x + '</h4>';
       } else if (b.t === 'n') {
         const id = clave + ':' + b.num;
-        const contenido = m[id] || b.x;
+        const contenido = m[id] || marcarCitas(b.x);
         const prefijoNota = clave + ':' + b.num;
         const tieneNota = Object.keys(n).some((k) => k === prefijoNota || k.startsWith(prefijoNota + ':'));
         const indNota = tieneNota ? '<span class="nota-ind">📝</span>' : '';

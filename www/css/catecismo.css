@@ -273,3 +273,31 @@
 }
 #cat-formatos .fmt-activo { background: #6f42c1; color: #fff; border-color: #6f42c1; }
 #cat-formatos .fmt-fila button { min-width: 34px; }
+
+/* citas biblicas: mas pequenas y tenues para no confundirse con el texto */
+.cita-biblia {
+  font-size: .82em;
+  opacity: .62;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+/* titulos: interlineado compacto y color tenue */
+.cat-cuerpo h4, .cat-cuerpo h5 { line-height: 1.18; opacity: .82; margin: 1.1rem auto .6rem; }
+
+/* modal de confirmacion de cierre */
+#cat-cerrar-modal {
+  position: fixed; inset: 0; z-index: 2147483400; display: none;
+  background: rgba(0,0,0,.55); align-items: center; justify-content: center;
+  padding: 1.2rem;
+}
+#cat-cerrar-modal.visible { display: flex; }
+#cat-cerrar-modal .caja {
+  background: #fff; color: #222; border-radius: 14px;
+  width: 100%; max-width: 340px; padding: 1.2rem;
+}
+#cat-cerrar-modal .botones { display: flex; gap: .5rem; }
+#cat-cerrar-modal button {
+  border: none; border-radius: 8px; padding: .55rem 1rem; font-weight: 700; flex: 1;
+}
+#cat-cerrar-modal .cancelar { background: #e9ecef; color: #333; }

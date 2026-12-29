@@ -114,7 +114,7 @@
       '  <button data-acc="tema">◐ Color del tema</button>' +
       '  <button data-acc="anclar" id="cat-acc-anclar">📌 Anclar a la vista principal</button>' +
       '  <button data-acc="cerrar">✕ Cerrar catecismo</button>' +
-      '  <div style="text-align:center;font-size:.68rem;opacity:.5;padding:.3rem 0 0">versión v7 · 02:31</div>' +
+      '  <div style="text-align:center;font-size:.68rem;opacity:.5;padding:.3rem 0 0">versión v8 · 02:40</div>' +
       '</div>' +
       '<span id="cat-titulo" style="display:none"></span>' +
       '<div class="cat-cuerpo" id="cat-cuerpo" lang="es"></div>' +
@@ -623,21 +623,35 @@ else if (acc === 'cerrar') confirmarCerrar();
     let r = sel.getRangeAt(0);
     const cont = r.commonAncestorContainer;
     const nodo = cont.nodeType === 3 ? cont.parentNode : cont;
-    // anclar al numeral donde EMPIEZA la seleccion — aunque cruce a otros numerales
+    // la paleta aparece para CUALQUIER texto del lector — dentro o fuera de numerales
+    const lector = $('#lector-catecismo');
+    if (!lector.contains(r.startContainer)) return;
     const inicioNodo = r.startContainer.nodeType === 3 ? r.startContainer.parentNode : r.startContainer;
-    const p = (inicioNodo.closest ? inicioNodo.closest('.cat-num') : null) || (nodo.closest ? nodo.closest('.cat-num') : null);
-    if (!p || !$('#lector-catecismo').contains(p)) return;
-    if (!p.contains(r.startContainer)) return;
-    // si la seleccion se sale del numeral, recortar el rango al final de este — la marca aplica dentro
-    if (!p.contains(r.endContainer)) {
-      try {
-        const recorte = r.cloneRange();
-        const textoNodo = p.querySelector('.texto') || p;
-        recorte.setEndAfter(textoNodo.lastChild || textoNodo);
-        r = recorte;
-      } catch (e) {}
+    let p = (inicioNodo.closest ? inicioNodo.closest('.cat-num') : null) || (nodo.closest ? nodo.closest('.cat-num') : null);
+    // si el texto no es numeral (parrafos de introduccion), anclar al numeral mas cercano
+    // hacia atras en el documento — para referencia de nota y marcador
+    if (!p) {
+      const nums = lector.querySelectorAll('.cat-num');
+      for (let i = nums.length - 1; i >= 0; i--) {
+        if (nums[i].compareDocumentPosition(r.startContainer) & Node.DOCUMENT_POSITION_FOLLOWING) { p = nums[i]; break; }
+      }
+      if (!p && nums.length) p = nums[0];
     }
-    paletaSel = { cap: p.dataset.cap, num: parseInt(p.dataset.num, 10), range: r.cloneRange(), texto: sel.toString().trim() };
+    if (!p) {
+      // capitulo sin numerales en esta hoja: referencia generica del capitulo actual
+      paletaSel = { cap: capActual, num: 0, range: r.cloneRange(), texto: sel.toString().trim() };
+    } else {
+      // si la seleccion se sale del numeral, recortar el rango al final de este — la marca aplica dentro
+      if (p.contains(r.startContainer) && !p.contains(r.endContainer)) {
+        try {
+          const recorte = r.cloneRange();
+          const textoNodo = p.querySelector('.texto') || p;
+          recorte.setEndAfter(textoNodo.lastChild || textoNodo);
+          r = recorte;
+        } catch (e) {}
+      }
+      paletaSel = { cap: p.dataset.cap, num: parseInt(p.dataset.num, 10), range: r.cloneRange(), texto: sel.toString().trim() };
+    }
     // barra fija abajo centrada: el menu nativo de copiar/compartir del telefono es una
     // capa del sistema que flota junto a la seleccion y tapa cualquier cosa cercana —
     // abajo en zona segura jamas lo cruza (asi lo hacen los lectores serios)
@@ -652,8 +666,8 @@ else if (acc === 'cerrar') confirmarCerrar();
     if (!paletaSel) return;
     const { cap, num, range } = paletaSel;
     const p = document.querySelector('.cat-num[data-cap="' + cap + '"][data-num="' + num + '"] .texto');
-    if (!p) return;
     if (color === 0) {
+      if (!p) return;
       // quitar todas las marcas del numeral
       p.querySelectorAll('[class^="marca-"]').forEach((sp) => {
         sp.replaceWith(document.createTextNode(sp.textContent));
@@ -670,7 +684,7 @@ else if (acc === 'cerrar') confirmarCerrar();
     window.getSelection().removeAllRanges();
     $('#cat-paleta').classList.remove('visible');
     paletaSel = null;
-    persistirNumero(cap, num, p.innerHTML);
+    if (p) persistirNumero(cap, num, p.innerHTML);
   }
 
   function persistirNumero(cap, num, html) {

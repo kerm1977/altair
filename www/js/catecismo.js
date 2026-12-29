@@ -191,10 +191,26 @@ else if (acc === 'cerrar') confirmarCerrar();
       }
     }, { passive: true });
     cuerpoNav.addEventListener('click', (e) => {
-      const pNumeral = e.target.closest('.cat-num');
-      if (pNumeral && !window.getSelection().toString() && !e.target.closest('.nro,.nota-ind')) {
-        proponerMarcador(pNumeral.dataset.cap, parseInt(pNumeral.dataset.num, 10), e.clientX, e.clientY);
-        return;
+      // tocar cualquier texto propone dejar la lectura ahi — numeral exacto
+      // o el mas cercano si se toco un parrafo comun (prologo, constitucion...)
+      const pTexto = e.target.closest('.cat-num, .cat-cuerpo p');
+      if (pTexto && !window.getSelection().toString() && !e.target.closest('.nro,.nota-ind')) {
+        let objetivo = pTexto.classList.contains('cat-num') ? pTexto : null;
+        if (!objetivo) {
+          // buscar el numeral anterior mas cercano en la hoja; si no hay, el siguiente
+          const todos = [...document.querySelectorAll('#cat-cuerpo .cat-num')];
+          const posicion = pTexto.compareDocumentPosition.bind(pTexto);
+          let anterior = null;
+          for (const cand of todos) {
+            if (cand.compareDocumentPosition(pTexto) & Node.DOCUMENT_POSITION_FOLLOWING) anterior = cand;
+            else break;
+          }
+          objetivo = anterior || todos[0] || null;
+        }
+        if (objetivo) {
+          proponerMarcador(objetivo.dataset.cap, parseInt(objetivo.dataset.num, 10), e.clientX, e.clientY);
+          return;
+        }
       }
       if (window.getSelection().toString()) return;           // hay seleccion — no es paso de hoja
       if (e.target.closest('.nro,.nota-ind,a,button,#cat-menu,#cat-formatos,#cat-menu-btn,#cat-indice,#cat-busqueda,input,textarea,select')) return; // toco un control

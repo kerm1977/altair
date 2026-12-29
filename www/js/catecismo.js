@@ -114,7 +114,7 @@
       '  <button data-acc="tema">◐ Color del tema</button>' +
       '  <button data-acc="anclar" id="cat-acc-anclar">📌 Anclar a la vista principal</button>' +
       '  <button data-acc="cerrar">✕ Cerrar catecismo</button>' +
-      '  <div style="text-align:center;font-size:.68rem;opacity:.5;padding:.3rem 0 0">versión v8 · 02:40</div>' +
+      '  <div style="text-align:center;font-size:.68rem;opacity:.5;padding:.3rem 0 0">versión v8 · 02:44</div>' +
       '</div>' +
       '<span id="cat-titulo" style="display:none"></span>' +
       '<div class="cat-cuerpo" id="cat-cuerpo" lang="es"></div>' +
@@ -215,7 +215,14 @@ else if (acc === 'cerrar') confirmarCerrar();
     paleta.querySelector('[data-marcador]').addEventListener('mousedown', (e) => {
       e.preventDefault();
       if (!paletaSel) return;
-      const datos = { cap: paletaSel.cap, num: paletaSel.num, ts: Date.now() };
+      let numMarca = paletaSel.num;
+      if (!numMarca) {
+        // capitulo sin numerales cerca: anclar al primer numeral real del capitulo
+        const caps = DATOS[paletaSel.cap];
+        const primero = caps && caps.bloques.find((b) => b.t === 'n');
+        numMarca = primero ? primero.num : 1;
+      }
+      const datos = { cap: paletaSel.cap, num: numMarca, ts: Date.now() };
       localStorage.setItem(LS_MARCADOR, JSON.stringify(datos));
       syncPoner('catecismo_marcador', 'ultimo', datos);
       paleta.classList.remove('visible');

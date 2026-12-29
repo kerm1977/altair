@@ -283,7 +283,10 @@
 }
 
 /* titulos: interlineado compacto y color tenue */
-.cat-cuerpo h4, .cat-cuerpo h5 { line-height: 1.18; opacity: .82; margin: 1.1rem auto .6rem; }
+.cat-cuerpo h4, .cat-cuerpo h5 { line-height: 1.18; margin: 1.1rem auto .6rem; }
+.tema-claro .cat-cuerpo h4, .tema-claro .cat-cuerpo h5 { color: #4a4340; }
+.tema-sepia .cat-cuerpo h4, .tema-sepia .cat-cuerpo h5 { color: #574a33; }
+.tema-noche .cat-cuerpo h4, .tema-noche .cat-cuerpo h5 { color: #9d95a8; }
 
 /* modal de confirmacion de cierre */
 #cat-cerrar-modal {

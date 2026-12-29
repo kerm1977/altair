@@ -82,7 +82,14 @@
     return est;
   }
 
+  const NOMBRES_DOC = {
+    aposcons: 'Constitución apostólica «Fidei depositum»',
+    lettera: 'Carta apostólica «Laetamur magnopere»',
+    prologue: 'Prólogo'
+  };
+
   function tituloCorto(clave) {
+    if (NOMBRES_DOC[clave]) return NOMBRES_DOC[clave];
     const est = estructuraDe(clave);
     let t = est.titulo;
     if (t.length > 70) t = t.slice(0, 67) + '…';
@@ -97,7 +104,6 @@
     el.innerHTML =
       '<button id="cat-menu-btn" title="Menú" class="cat-flotante">☰</button>' +
       '<div id="cat-menu" class="oculto">' +
-      '  <div class="cat-menu-titulo" id="cat-titulo">Catecismo</div>' +
       '  <button data-acc="indice">📖 Capítulos</button>' +
       '  <button data-acc="buscar">🔍 Buscar</button>' +
       '  <button data-acc="selecciones">🖍 Selecciones subrayadas</button>' +
@@ -109,6 +115,7 @@
       '  <button data-acc="anclar" id="cat-acc-anclar">📌 Anclar a la vista principal</button>' +
       '  <button data-acc="cerrar">✕ Cerrar catecismo</button>' +
       '</div>' +
+      '<span id="cat-titulo" style="display:none"></span>' +
       '<div class="cat-cuerpo" id="cat-cuerpo" lang="es"></div>' +
       '<div id="cat-indice" class="oculto"></div>' +
       '<div id="cat-busqueda"></div>';
@@ -529,7 +536,7 @@ else if (acc === 'cerrar') confirmarCerrar();
           '<span class="nro" title="Tocar para nota">' + b.num + '</span>' +
           '<span class="texto">' + contenido + '</span>' + indNota + indMarcador + '</p>';
       } else {
-        html += '<p>' + b.x + '</p>';
+        html += '<p>' + marcarCitas(b.x) + '</p>';
       }
     });
     const cuerpo = $('#cat-cuerpo');

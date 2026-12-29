@@ -113,6 +113,14 @@
 <style>
 .orac-btn-redondo{width:48px;height:48px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.2rem;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 </style>
+<style>
+.modal-backdrop{
+  background:linear-gradient(160deg,rgba(13,42,92,.72),rgba(28,76,145,.68) 50%,rgba(9,30,68,.78));
+  backdrop-filter:blur(9px) saturate(1.15);
+  -webkit-backdrop-filter:blur(9px) saturate(1.15);
+}
+.modal-backdrop.show{opacity:1}
+</style>
 </head>
 <body>
 
@@ -362,7 +370,7 @@
 
     <!-- Modal Guía para la Coronilla -->
     <div class="modal fade" id="guiaCoronillaModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
             <div class="modal-content clean-card border-0">
                 <div class="modal-header border-0 pb-0">
                     <h4 class="modal-title prayer-title fw-bold text-dark"><i class="bi bi-list-ol text-info me-2"></i> Guía de la Coronilla</h4>
@@ -426,7 +434,7 @@
 
     <!-- Modal de Oraciones Comunes -->
     <div class="modal fade" id="prayersModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content clean-card border-0">
                 <div class="modal-header border-0 pb-1 d-flex flex-column align-items-start gap-0 position-relative">
                     <div class="w-100 mb-2"><button id="mo-volver-top" class="btn btn-outline-custom btn-custom btn-sm px-3" data-bs-toggle="modal" data-bs-target="#settingsModal"><i class="bi bi-arrow-left"></i> Volver al Menú</button></div>
@@ -619,7 +627,7 @@
 
     <!-- Modal de Oraciones de Santa Faustina -->
     <div class="modal fade" id="faustinaModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
             <div class="modal-content clean-card border-0">
                 <div class="modal-header border-0 pb-0">
                     <h4 class="modal-title prayer-title fw-bold text-dark"><i class="bi bi-suit-heart-fill text-danger me-2"></i> Santa Faustina Kowalska</h4>
@@ -686,7 +694,7 @@
 
     <!-- Modal Historia de Santa Faustina -->
     <div class="modal fade" id="historiaFaustinaModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
             <div class="modal-content clean-card border-0">
                 <div class="modal-header border-0 pb-0">
                     <h4 class="modal-title prayer-title fw-bold text-dark"><i class="bi bi-person-lines-fill text-primary me-2"></i> Historia de Santa Faustina</h4>
@@ -1171,7 +1179,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
         <!-- Modal de oración individual -->
         <div class="modal fade" id="oracionModal" tabindex="-1">
-            <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                 <div class="modal-content clean-card border-0">
                     <div class="modal-header border-0 pb-1">
                         <h4 class="modal-title prayer-title fw-bold text-dark w-100 text-center" id="oracion-titulo"></h4>
@@ -1206,7 +1214,10 @@ document.addEventListener('DOMContentLoaded', function(){
             contenedor.innerHTML = cuerpo.innerHTML;
             oracActual.titulo = titulo;
             oracActual.texto = titulo + '\n\n' + textoPlano(cuerpo) + '\n\n— Divina Misericordia';
-            new bootstrap.Modal(document.getElementById('oracionModal')).show();
+            var lista = document.getElementById('prayersModal');
+            var instLista = bootstrap.Modal.getInstance(lista);
+            if (instLista) instLista.hide();
+            setTimeout(function(){ new bootstrap.Modal(document.getElementById('oracionModal')).show(); }, 240);
         });
     });
     function shareWA(){ window.open('https://wa.me/?text=' + encodeURIComponent(oracActual.texto), '_blank'); }
@@ -1224,6 +1235,10 @@ document.addEventListener('DOMContentLoaded', function(){
     if (bem) bem.addEventListener('click', shareEmail);
     var bcp = document.getElementById('orac-compartir-copiar');
     if (bcp) bcp.addEventListener('click', copiar);
+    document.getElementById('oracionModal').addEventListener('hidden.bs.modal', function(){
+        var lista = document.getElementById('prayersModal');
+        if (lista) new bootstrap.Modal(lista).show();
+    });
 });
 </script>
 </body>

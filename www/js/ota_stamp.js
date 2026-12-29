@@ -1,2 +1,2 @@
 // sello OTA
-window.AF_OTA = { ts: '2026-12-29 17:14:12' };
+window.AF_OTA = { ts: '2026-12-29 17:30:58' };

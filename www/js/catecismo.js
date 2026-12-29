@@ -114,6 +114,7 @@
       '  <button data-acc="tema">◐ Color del tema</button>' +
       '  <button data-acc="anclar" id="cat-acc-anclar">📌 Anclar a la vista principal</button>' +
       '  <button data-acc="cerrar">✕ Cerrar catecismo</button>' +
+      '  <div style="text-align:center;font-size:.68rem;opacity:.5;padding:.3rem 0 0">versión v7 · 02:31</div>' +
       '</div>' +
       '<span id="cat-titulo" style="display:none"></span>' +
       '<div class="cat-cuerpo" id="cat-cuerpo" lang="es"></div>' +
@@ -225,15 +226,23 @@ else if (acc === 'cerrar') confirmarCerrar();
       }
     });
     document.addEventListener('selectionchange', alSeleccionar);
+    const sondearSeleccion = () => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+      const cont = sel.getRangeAt(0).commonAncestorContainer;
+      const nodo = cont.nodeType === 3 ? cont.parentNode : cont;
+      if (nodo.closest && nodo.closest('#lector-catecismo')) alSeleccionar();
+    };
     document.addEventListener('touchend', () => {
-      setTimeout(() => {
-        const sel = window.getSelection();
-        if (!sel || sel.isCollapsed || !sel.rangeCount) return;
-        const cont = sel.getRangeAt(0).commonAncestorContainer;
-        const nodo = cont.nodeType === 3 ? cont.parentNode : cont;
-        if (nodo.closest && nodo.closest('#lector-catecismo')) alSeleccionar();
-      }, 120);
+      // el webview de android a veces no dispara selectionchange en seleccion tactil —
+      // se sondea al soltar el dedo en dos tiempos: gesto simple y arrastre de manijas
+      setTimeout(sondearSeleccion, 120);
+      setTimeout(sondearSeleccion, 600);
     }, { passive: true });
+    document.addEventListener('contextmenu', () => {
+      // el long-press de seleccion muchas veces llega como contextmenu
+      setTimeout(sondearSeleccion, 150);
+    });
     document.addEventListener('mousedown', (e) => {
       if (paleta.contains(e.target)) return;
       // en el telefono el gesto de seleccion termina con un mouse fantasma que

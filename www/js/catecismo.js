@@ -128,7 +128,8 @@
       '<span class="color-dot" data-c="3" style="background:#74c0fc"></span>' +
       '<span class="color-dot" data-c="4" style="background:#faa2c1"></span>' +
       '<span class="borrar" data-c="0">✕</span>' +
-      '<span class="borrar" data-nota="1" title="Crear nota de la selección" style="border-left:1px solid rgba(255,255,255,.3);padding-left:.45rem">📝</span>';
+      '<span class="borrar" data-nota="1" title="Crear nota de la selección" style="border-left:1px solid rgba(255,255,255,.3);padding-left:.45rem">📝</span>' +
+      '<span class="borrar" data-marcador="1" title="Dejar la lectura aquí" style="color:#ff8787;font-weight:700;border-left:1px solid rgba(255,255,255,.3);padding-left:.45rem">🔖</span>';
 
     const modal = document.createElement('div');
     modal.id = 'cat-nota-modal';
@@ -177,47 +178,6 @@ else if (acc === 'cerrar') confirmarCerrar();
     });
     const cuerpoNav = el;  // los gestos cubren todo el catecismo, no solo el texto
 
-    // long-press (1 segundo) sobre una palabra propone dejar la lectura ahi
-    function resolverObjetivo(elem) {
-      const pTexto = elem && elem.closest ? elem.closest('.cat-num, .cat-cuerpo p') : null;
-      if (!pTexto) return null;
-      if (pTexto.classList.contains('cat-num')) return pTexto;
-      const todos = [...document.querySelectorAll('#cat-cuerpo .cat-num')];
-      let anterior = null;
-      for (const cand of todos) {
-        if (cand.compareDocumentPosition(pTexto) & Node.DOCUMENT_POSITION_FOLLOWING) anterior = cand;
-        else break;
-      }
-      return anterior || todos[0] || null;
-    }
-    let lpTimer = null, lpX = 0, lpY = 0, lpTarget = null;
-    function lpIniciar(x, y, target) {
-      lpCancelar();
-      lpX = x; lpY = y; lpTarget = target;
-      lpTimer = setTimeout(() => {
-        lpTimer = null;
-        if (window.getSelection().toString()) return;   // estaba seleccionando
-        const obj = resolverObjetivo(lpTarget);
-        if (obj) proponerMarcador(obj.dataset.cap, parseInt(obj.dataset.num, 10), lpX, lpY);
-      }, 1000);
-    }
-    function lpCancelar() {
-      if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
-    }
-    function lpMovio(x, y) {
-      if (lpTimer && (Math.abs(x - lpX) > 12 || Math.abs(y - lpY) > 12)) lpCancelar();
-    }
-    cuerpoNav.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1) lpIniciar(e.touches[0].clientX, e.touches[0].clientY, e.target);
-    }, { passive: true });
-    cuerpoNav.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 1) lpMovio(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-    cuerpoNav.addEventListener('touchend', lpCancelar, { passive: true });
-    cuerpoNav.addEventListener('mousedown', (e) => lpIniciar(e.clientX, e.clientY, e.target));
-    cuerpoNav.addEventListener('mousemove', (e) => lpMovio(e.clientX, e.clientY));
-    cuerpoNav.addEventListener('mouseup', lpCancelar);
-
     // paso de hoja: deslizar o tocar los bordes (sin romper la seleccion de texto)
     let toqueX = null, toqueY = null;
     cuerpoNav.addEventListener('touchstart', (e) => {
@@ -250,6 +210,19 @@ else if (acc === 'cerrar') confirmarCerrar();
     });
     paleta.querySelector('[data-nota]').addEventListener('mousedown', (e) => {
       e.preventDefault(); notaDesdeSeleccion();
+    });
+    paleta.querySelector('[data-marcador]').addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      if (!paletaSel) return;
+      const datos = { cap: paletaSel.cap, num: paletaSel.num, ts: Date.now() };
+      localStorage.setItem(LS_MARCADOR, JSON.stringify(datos));
+      syncPoner('catecismo_marcador', 'ultimo', datos);
+      paleta.classList.remove('visible');
+      if (paletaSel.cap === capActual && paginasCache.length) {
+        const pos = $('#cat-cuerpo').scrollTop;
+        renderHoja(paginaActual);
+        $('#cat-cuerpo').scrollTop = pos;
+      }
     });
     document.addEventListener('selectionchange', alSeleccionar);
     document.addEventListener('mousedown', (e) => {

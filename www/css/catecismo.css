@@ -1,0 +1,131 @@
+/* catecismo.css — lector estilo Moon+ : claro, sepia y noche */
+#lector-catecismo {
+  position: fixed; inset: 0; z-index: 2147483000;
+  display: flex; flex-direction: column;
+  font-family: 'Lora', Georgia, serif;
+  transition: background .25s, color .25s;
+}
+#lector-catecismo.oculto { display: none; }
+
+/* temas de lectura para aligerar la vista */
+#lector-catecismo.tema-claro { background: #fdfcf9; color: #2b2b2b; }
+#lector-catecismo.tema-sepia { background: #f3e9d2; color: #4a3a22; }
+#lector-catecismo.tema-noche { background: #121417; color: #c8c8c8; }
+
+.cat-barra {
+  display: flex; align-items: center; gap: .4rem;
+  padding: .5rem .6rem; flex-wrap: wrap;
+  border-bottom: 1px solid rgba(120,120,120,.25);
+  background: inherit;
+}
+.cat-barra button, .cat-barra select {
+  border: 1px solid rgba(120,120,120,.4);
+  background: transparent; color: inherit;
+  border-radius: 8px; padding: .3rem .55rem; font-size: .95rem;
+  min-height: 36px;
+}
+.cat-barra .cat-titulo {
+  flex: 1; font-weight: 700; font-size: .95rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.cat-cuerpo {
+  flex: 1; overflow-y: auto; padding: 1rem .9rem 6rem;
+  line-height: 1.75; font-size: 19px;
+  max-width: 760px; margin: 0 auto; width: 100%;
+}
+.cat-cuerpo h4, .cat-cuerpo h5 {
+  font-family: 'Playfair Display', serif;
+  margin: 1.4rem 0 .6rem; line-height: 1.3;
+}
+.cat-num { position: relative; margin: 0 0 1rem; text-align: justify; }
+.cat-num .nro {
+  font-weight: 700; font-size: .72em; vertical-align: super;
+  opacity: .55; margin-right: .3rem; user-select: none;
+}
+.cat-num .nota-ind {
+  display: inline-block; margin-left: .3rem; font-size: .8em;
+  opacity: .8; user-select: none;
+}
+
+/* marcadores de 4 colores */
+.marca-1 { background: #ffe066; color: inherit; border-radius: 3px; }
+.marca-2 { background: #8ce99a; color: inherit; border-radius: 3px; }
+.marca-3 { background: #74c0fc; color: inherit; border-radius: 3px; }
+.marca-4 { background: #faa2c1; color: inherit; border-radius: 3px; }
+.tema-noche .marca-1 { background: rgba(255,224,102,.45); }
+.tema-noche .marca-2 { background: rgba(140,233,154,.40); }
+.tema-noche .marca-3 { background: rgba(116,192,252,.40); }
+.tema-noche .marca-4 { background: rgba(250,162,193,.40); }
+
+/* paleta flotante al seleccionar texto */
+#cat-paleta {
+  position: fixed; z-index: 2147483200; display: none;
+  background: #2b2b2b; border-radius: 999px; padding: .35rem .5rem;
+  gap: .4rem; box-shadow: 0 4px 18px rgba(0,0,0,.4);
+}
+#cat-paleta.visible { display: flex; }
+#cat-paleta .color-dot {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.7); cursor: pointer;
+}
+#cat-paleta .borrar { color: #fff; font-size: 1rem; padding: 0 .3rem; cursor: pointer; }
+
+/* indice de capitulos */
+#cat-indice {
+  position: absolute; inset: 0; z-index: 5; overflow-y: auto;
+  background: inherit; padding: 1rem;
+}
+#cat-indice.oculto { display: none; }
+#cat-indice .parte-titulo {
+  font-family: 'Playfair Display', serif; font-weight: 700;
+  margin: 1.2rem 0 .4rem; font-size: 1.05rem;
+}
+#cat-indice .cap-item {
+  display: block; width: 100%; text-align: left;
+  padding: .55rem .4rem; border: none; border-bottom: 1px solid rgba(120,120,120,.15);
+  background: none; color: inherit; font-size: .95rem; font-family: inherit;
+}
+#cat-indice .cap-item:active { opacity: .6; }
+
+/* buscador */
+#cat-busqueda {
+  position: absolute; inset: 0; z-index: 6; overflow-y: auto;
+  background: inherit; padding: 1rem; display: none;
+}
+#cat-busqueda.visible { display: block; }
+#cat-busqueda input {
+  width: 100%; padding: .6rem .8rem; font-size: 1rem;
+  border-radius: 10px; border: 1px solid rgba(120,120,120,.4);
+  background: transparent; color: inherit; margin-bottom: .8rem;
+}
+.cat-resultado {
+  padding: .6rem .3rem; border-bottom: 1px solid rgba(120,120,120,.15);
+  cursor: pointer; font-size: .93rem;
+}
+.cat-resultado .res-cap { font-size: .78rem; opacity: .6; }
+.cat-resultado mark { background: #ffe066; border-radius: 2px; padding: 0 1px; }
+.tema-noche .cat-resultado mark { background: rgba(255,224,102,.5); color: inherit; }
+
+/* modal de nota */
+#cat-nota-modal {
+  position: fixed; inset: 0; z-index: 2147483300; display: none;
+  background: rgba(0,0,0,.55); align-items: center; justify-content: center;
+  padding: 1.2rem;
+}
+#cat-nota-modal.visible { display: flex; }
+#cat-nota-modal .caja {
+  background: #fff; color: #222; border-radius: 14px;
+  width: 100%; max-width: 480px; padding: 1rem;
+}
+#cat-nota-modal textarea {
+  width: 100%; min-height: 120px; border-radius: 8px;
+  border: 1px solid #ccc; padding: .6rem; font-size: 1rem; font-family: inherit;
+}
+#cat-nota-modal .botones { display: flex; gap: .5rem; margin-top: .7rem; justify-content: flex-end; }
+#cat-nota-modal button {
+  border: none; border-radius: 8px; padding: .5rem 1rem; font-weight: 700;
+}
+#cat-nota-modal .guardar { background: #1971c2; color: #fff; }
+#cat-nota-modal .cancelar { background: #e9ecef; color: #333; }
+#cat-nota-modal .eliminar { background: #fa5252; color: #fff; }

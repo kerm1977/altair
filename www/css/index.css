@@ -605,6 +605,14 @@ body:not([data-devocion]) .bead-wrapper.active::before {
 }
 .guia-orden { animation: guiaOrdenPulso .45s ease-in-out 2; z-index: 5; }
 
+/* guia del librito azul: se desplaza a la izquierda con el mismo brillo dorado —
+   sin el translate de las bolitas que lo desplazaba feo hacia arriba */
+@keyframes guiaLecturaPulso {
+    0%, 100% { transform: translateX(0) scale(1); filter: none; }
+    50% { transform: translateX(-9px) scale(1.18); filter: drop-shadow(0 0 8px rgba(255,193,7,.9)); }
+}
+.guia-lectura { animation: guiaLecturaPulso .45s ease-in-out 2; z-index: 5; }
+
 /* espacio reservado para la pildora de musica — nunca tapa texto */
 body.musica-activa .main-content { padding-bottom: 110px !important; }
 body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; }

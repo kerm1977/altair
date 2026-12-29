@@ -403,9 +403,9 @@ window.handlePhysicalClick = handlePhysicalClick; // Exponer para dibujo_decenar
 function handleNext() {
     if (lecturaPendiente) {
         // no avanza: primero hay que abrir la lectura — destello en el librito azul
-        if (btnSidebarRead && !btnSidebarRead.classList.contains('guia-orden')) {
-            btnSidebarRead.classList.add('guia-orden');
-            setTimeout(() => btnSidebarRead.classList.remove('guia-orden'), 900);
+        if (btnSidebarRead && !btnSidebarRead.classList.contains('guia-lectura')) {
+            btnSidebarRead.classList.add('guia-lectura');
+            setTimeout(() => btnSidebarRead.classList.remove('guia-lectura'), 900);
         }
         return;
     }

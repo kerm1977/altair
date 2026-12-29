@@ -32,7 +32,9 @@ let currentStepIndex = 0;
         // restaurar progreso propio de esta devocion si existia
         try {
             var _pp2 = JSON.parse(localStorage.getItem('progreso_por_devocion') || '{}');
-            if (typeof _pp2[currentDevotion] === 'number') currentStepIndex = _pp2[currentDevotion];
+            if (typeof _pp2[currentDevotion] === 'number') {
+                currentStepIndex = Math.min(_pp2[currentDevotion], logicalSteps.length - 1);
+            }
         } catch (e) {}
 let beadPositions = [];
 
@@ -301,6 +303,14 @@ function updateUI() {
     const step = logicalSteps[currentStepIndex];
     window.currentStepPublic = currentStepIndex;
     window.logicalStepsCount = logicalSteps.length;
+
+    // persistir la posicion en cada paso — si la app se cierra por accidente,
+    // al reabrir arranca exactamente donde quedo
+    try {
+        var _ppu = JSON.parse(localStorage.getItem('progreso_por_devocion') || '{}');
+        _ppu[currentDevotion] = currentStepIndex;
+        localStorage.setItem('progreso_por_devocion', JSON.stringify(_ppu));
+    } catch (e) {}
 
     setTimeout(() => {
         if(prayerTitle) prayerTitle.textContent = step.title;

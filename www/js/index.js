@@ -321,6 +321,8 @@ function updateUI() {
         }
         document.body.dataset.devocion = currentDevotion;
         
+        var tmdMisterio = document.getElementById('titulo-misterio-dia');
+        if (tmdMisterio) tmdMisterio.style.display = (step.physicalId === 1) ? '' : 'none';
         if (step.fullText) {
             if(btnSidebarRead) btnSidebarRead.classList.remove('prayer-btn-hidden', 'd-none');
             if(fullPrayerTitle) fullPrayerTitle.textContent = step.title;

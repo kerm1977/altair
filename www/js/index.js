@@ -591,6 +591,16 @@ window.confirmarEntradaCatecismo = function() {
 };
 
 
+
+window.toggleDonacion = function() {
+    const cuerpo = document.getElementById('donacion-cuerpo');
+    const flecha = document.getElementById('donacion-flecha');
+    if (!cuerpo) return;
+    const abierto = !cuerpo.classList.contains('d-none');
+    cuerpo.classList.toggle('d-none', abierto);
+    if (flecha) flecha.className = 'bi ' + (abierto ? 'bi-chevron-down' : 'bi-chevron-up') + ' ms-1 small';
+};
+
 window.copiarSinpe = function(btn) {
     const num = '50686227500';
     const aviso = document.getElementById('sinpe-copiado');

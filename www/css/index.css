@@ -501,7 +501,7 @@ h1, h2, h3, .prayer-title {
     }
     
     .prayer-content-wrapper {
-        padding-top: 40px !important; /* Mantiene la separación de la cruz hacia abajo */
+        padding-top: 64px !important; /* respira mas desde la cruz — sin el Leer inline quedaba muy pegado */
         margin-top: 0 !important;
     }
 

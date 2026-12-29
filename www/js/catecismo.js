@@ -225,6 +225,15 @@ else if (acc === 'cerrar') confirmarCerrar();
       }
     });
     document.addEventListener('selectionchange', alSeleccionar);
+    document.addEventListener('touchend', () => {
+      setTimeout(() => {
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+        const cont = sel.getRangeAt(0).commonAncestorContainer;
+        const nodo = cont.nodeType === 3 ? cont.parentNode : cont;
+        if (nodo.closest && nodo.closest('#lector-catecismo')) alSeleccionar();
+      }, 120);
+    }, { passive: true });
     document.addEventListener('mousedown', (e) => {
       if (paleta.contains(e.target)) return;
       // en el telefono el gesto de seleccion termina con un mouse fantasma que

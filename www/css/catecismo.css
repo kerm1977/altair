@@ -342,3 +342,8 @@
 }
 #cat-prop-marcador .pm-si { background: #e03131; color: #fff; }
 #cat-prop-marcador .pm-no { background: #e9ecef; color: #555; }
+
+#cat-hoja-ind .hoja-contexto {
+  display: block; font-size: .68rem; opacity: .75; font-weight: 400;
+  max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}

@@ -558,7 +558,18 @@ else if (acc === 'cerrar') confirmarCerrar();
       ind.id = 'cat-hoja-ind';
       $('#lector-catecismo').appendChild(ind);
     }
-    ind.textContent = 'Hoja ' + (idx + 1) + ' de ' + paginasCache.length;
+    // contexto: que parte y seccion es esta hoja
+    const estH = estructuraDe(clave);
+    let contexto = '';
+    if (NOMBRES_DOC[clave]) contexto = NOMBRES_DOC[clave];
+    else {
+      const parteM = (estH.parte || '').match(/^(PRIMERA|SEGUNDA|TERCERA|CUARTA)/i);
+      if (parteM) contexto = parteM[1].charAt(0) + parteM[1].slice(1).toLowerCase() + ' parte';
+      const secM = (estH.seccion || '').match(/^(PRIMERA|SEGUNDA)/i);
+      if (secM) contexto += (contexto ? ' · ' : '') + secM[1].charAt(0) + secM[1].slice(1).toLowerCase() + ' sección';
+    }
+    ind.innerHTML = 'Hoja ' + (idx + 1) + ' de ' + paginasCache.length +
+      (contexto ? '<span class="hoja-contexto">' + contexto + '</span>' : '');
     ind.style.display = paginasCache.length > 1 ? '' : 'none';
   }
 

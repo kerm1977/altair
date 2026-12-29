@@ -74,10 +74,14 @@
     }
 
     /* ---------- reproductor ---------- */
+    function nombreLimpio(nombre) {
+        return (nombre || '').replace(/\.(mp3|wav|wma|m4a|aac|ogg|flac|opus|mp4)$/i, '');
+    }
+
     function pintarPlayer() {
         var player = document.getElementById('musica-player');
         if (!player) return;
-        document.getElementById('musica-sonando').textContent = sonandoNombre || '';
+        document.getElementById('musica-sonando').textContent = nombreLimpio(sonandoNombre);
         var icono = document.getElementById('musica-play-icono');
         if (icono) icono.className = 'bi ' + (audio && !audio.paused ? 'bi-pause-fill' : 'bi-play-fill');
     }

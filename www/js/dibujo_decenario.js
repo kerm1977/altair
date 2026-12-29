@@ -120,6 +120,7 @@ window.renderRosary = function() {
         } else if (pos.type === 'medal') {
             btn.classList.add('realistic-medal');
             if (window.currentDevotion === 'misericordia') btn.classList.add('medal-misericordia');
+            else if (window.currentDevotion === 'nino') btn.classList.add('medal-nino');
             else btn.classList.add('medal-rosario'); 
         } else {
             btn.classList.add('realistic-bead');

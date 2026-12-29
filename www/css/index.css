@@ -286,6 +286,7 @@ h1, h2, h3, .prayer-title {
 
 .medal-misericordia { background-image: url('../img/medals/misericordia.jpg'); }
 .medal-rosario { background-image: url('../img/medals/rosario.jpg'); }
+.medal-nino { background-image: url('../img/medals/nino.jpg'); }
 
 .realistic-medal::before {
     content: '';

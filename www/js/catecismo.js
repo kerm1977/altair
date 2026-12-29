@@ -130,7 +130,8 @@
       '<span class="color-dot" data-c="4" style="background:#faa2c1"></span>' +
       '<span class="borrar" data-c="0">✕</span>' +
       '<span class="borrar" data-nota="1" title="Crear nota de la selección" style="border-left:1px solid rgba(255,255,255,.3);padding-left:.45rem">📝</span>' +
-      '<span class="borrar" data-marcador="1" title="Dejar la lectura aquí" style="color:#ff8787;font-weight:700;border-left:1px solid rgba(255,255,255,.3);padding-left:.45rem">🔖</span>';
+      '<span class="borrar" data-marcador="1" title="Dejar la lectura aquí" style="color:#ff8787;font-weight:700;border-left:1px solid rgba(255,255,255,.3);padding-left:.45rem">🔖</span>' +
+      '<span class="borrar" data-share="1" title="Compartir el texto seleccionado" style="border-left:1px solid rgba(255,255,255,.3);padding-left:.45rem">📤</span>';
 
     const modal = document.createElement('div');
     modal.id = 'cat-nota-modal';
@@ -230,6 +231,17 @@ else if (acc === 'cerrar') confirmarCerrar();
         const pos = $('#cat-cuerpo').scrollTop;
         renderHoja(paginaActual);
         $('#cat-cuerpo').scrollTop = pos;
+      }
+    });
+    paleta.querySelector('[data-share]').addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      if (!paletaSel) return;
+      const texto = paletaSel.texto;
+      const referencia = paletaSel.num ? '\n— Catecismo de la Iglesia Católica, numeral ' + paletaSel.num : '\n— Catecismo de la Iglesia Católica';
+      if (navigator.share) {
+        navigator.share({ text: texto + referencia }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(texto + referencia).catch(() => {});
       }
     });
     document.addEventListener('selectionchange', alSeleccionar);
@@ -666,6 +678,31 @@ else if (acc === 'cerrar') confirmarCerrar();
     paleta.style.top = 'auto';
     paleta.style.bottom = '12px';
     paleta.style.transform = 'translateX(-50%)';
+    // si la seleccion cae sobre una marca existente, ese circulito lleva un iconito:
+    // tocarlo otra vez quita el color — el mismo boton pone y quita
+    paletaSel.marcaActual = 0;
+    const nodoIni = r.startContainer.nodeType === 3 ? r.startContainer.parentNode : r.startContainer;
+    let sobreMarca = nodoIni.closest ? nodoIni.closest('[class*="marca-"]') : null;
+    if (!sobreMarca) {
+      // la seleccion puede empezar antes de la marca — buscar por interseccion del rango
+      const zona = p || nodoIni.parentNode;
+      const spans = zona ? zona.querySelectorAll('[class*="marca-"]') : [];
+      for (const sp of spans) {
+        try { if (r.intersectsNode(sp)) { sobreMarca = sp; break; } } catch (e) {}
+      }
+    }
+    if (sobreMarca) {
+      const m = (sobreMarca.className.match(/marca-([1-4])/) || [])[1];
+      if (m) paletaSel.marcaActual = parseInt(m, 10);
+    }
+    paleta.querySelectorAll('.color-dot').forEach((d) => {
+      const esActual = parseInt(d.dataset.c, 10) === paletaSel.marcaActual;
+      d.innerHTML = esActual ? '<span style="font-size:.8rem;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.8);pointer-events:none">✕</span>' : '';
+      d.style.display = 'inline-flex';
+      d.style.alignItems = 'center';
+      d.style.justifyContent = 'center';
+      d.style.boxShadow = esActual ? '0 0 0 2px #fff, 0 0 8px rgba(0,0,0,.5)' : '';
+    });
     paleta.classList.add('visible');
   }
 
@@ -673,6 +710,19 @@ else if (acc === 'cerrar') confirmarCerrar();
     if (!paletaSel) return;
     const { cap, num, range } = paletaSel;
     const p = document.querySelector('.cat-num[data-cap="' + cap + '"][data-num="' + num + '"] .texto');
+    if (color !== 0 && paletaSel.marcaActual === color) {
+      // tocar el mismo color que ya tiene la seleccion DESMARCA — quita los spans que cruce
+      document.querySelectorAll('.cat-num[data-cap="' + cap + '"][data-num="' + num + '"] .texto .marca-' + color).forEach((sp) => {
+        try {
+          if (range.intersectsNode(sp)) sp.replaceWith(document.createTextNode(sp.textContent));
+        } catch (e) {}
+      });
+      window.getSelection().removeAllRanges();
+      $('#cat-paleta').classList.remove('visible');
+      paletaSel = null;
+      if (p) persistirNumero(cap, num, p.innerHTML);
+      return;
+    }
     if (color === 0) {
       if (!p) return;
       // quitar todas las marcas del numeral

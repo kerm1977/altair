@@ -3,6 +3,8 @@
 ## Una sola vez: preparar la PC
 
 1. **Node.js LTS 22+** instalado (nodejs.org — botón verde grande).
+1b. **JDK 21** instalado — los complementos actuales lo exigen. Temurin gratis:
+   adoptium.net → elegir versión 21 LTS → instalador Windows. Después reiniciar la terminal.
 2. **Clonar el proyecto completo** en una carpeta de compilación (una sola vez):
 
    ```

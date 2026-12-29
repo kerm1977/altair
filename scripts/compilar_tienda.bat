@@ -17,6 +17,9 @@ copy /Y capacitor.config.json android\app\src\main\assets\ >nul
 echo [2/4] Sincronizando capacitor...
 call npx cap sync android
 
+REM cap sync sube el java a 21 — el proyecto esta disenado para 17, volver a forzarlo
+powershell -command "(Get-Content android\app\capacitor.build.gradle) -replace 'VERSION_21','VERSION_17' | Set-Content android\app\capacitor.build.gradle"
+
 echo [3/4] Compilando el paquete de tienda firmado (tarda varios minutos)...
 cd android
 call gradlew.bat bundleRelease

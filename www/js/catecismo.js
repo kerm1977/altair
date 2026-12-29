@@ -67,14 +67,20 @@
     el.className = 'oculto tema-claro';
     el.innerHTML =
       '<div class="cat-barra">' +
-      '  <button id="cat-cerrar" title="Cerrar">✕</button>' +
-      '  <button id="cat-indice-btn" title="Capítulos">☰</button>' +
-      '  <button id="cat-buscar-btn" title="Buscar">🔍</button>' +
-      '  <button id="cat-notas-btn" title="Mis notas guardadas">📝</button>' +
+      '  <button id="cat-menu-btn" title="Menú">☰</button>' +
       '  <span class="cat-titulo" id="cat-titulo">Catecismo</span>' +
-      '  <button id="cat-menos" title="Letra más pequeña">A−</button>' +
-      '  <button id="cat-mas" title="Letra más grande">A+</button>' +
-      '  <button id="cat-tema" title="Tema de lectura">◐</button>' +
+      '</div>' +
+      '<div id="cat-menu" class="oculto">' +
+      '  <button data-acc="indice">📖 Capítulos</button>' +
+      '  <button data-acc="buscar">🔍 Buscar</button>' +
+      '  <button data-acc="selecciones">🖍 Selecciones subrayadas</button>' +
+      '  <button data-acc="notas">📝 Mis notas guardadas</button>' +
+      '  <button data-acc="marcador-guardar">🔖 Guardar marcador aquí</button>' +
+      '  <button data-acc="marcador-ir">📍 Ir al marcador</button>' +
+      '  <button data-acc="mas">A+ Aumentar letra</button>' +
+      '  <button data-acc="menos">A− Disminuir letra</button>' +
+      '  <button data-acc="tema">◐ Color del tema</button>' +
+      '  <button data-acc="cerrar">✕ Cerrar catecismo</button>' +
       '</div>' +
       '<div class="cat-cuerpo" id="cat-cuerpo"></div>' +
       '<div id="cat-indice" class="oculto"></div>' +
@@ -109,13 +115,32 @@
     document.body.appendChild(paleta);
     document.body.appendChild(modal);
 
-    $('#cat-cerrar').onclick = cerrar;
-    $('#cat-indice-btn').onclick = toggleIndice;
-    $('#cat-buscar-btn').onclick = toggleBusqueda;
-    $('#cat-notas-btn').onclick = mostrarNotas;
-    $('#cat-tema').onclick = ciclarTema;
-    $('#cat-mas').onclick = () => ajustarLetra(2);
-    $('#cat-menos').onclick = () => ajustarLetra(-2);
+    $('#cat-menu-btn').onclick = (e) => {
+      e.stopPropagation();
+      $('#cat-menu').classList.toggle('oculto');
+    };
+    document.addEventListener('click', (e) => {
+      const menu = $('#cat-menu');
+      if (menu && !menu.classList.contains('oculto') && !menu.contains(e.target) && e.target.id !== 'cat-menu-btn') {
+        menu.classList.add('oculto');
+      }
+    });
+    $('#cat-menu').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-acc]');
+      if (!b) return;
+      $('#cat-menu').classList.add('oculto');
+      const acc = b.dataset.acc;
+      if (acc === 'indice') toggleIndice();
+      else if (acc === 'buscar') toggleBusqueda();
+      else if (acc === 'selecciones') mostrarSelecciones();
+      else if (acc === 'notas') mostrarNotas();
+      else if (acc === 'marcador-guardar') guardarMarcador(true);
+      else if (acc === 'marcador-ir') irAlMarcador();
+      else if (acc === 'mas') ajustarLetra(2);
+      else if (acc === 'menos') ajustarLetra(-2);
+      else if (acc === 'tema') ciclarTema();
+      else if (acc === 'cerrar') cerrar();
+    });
     $('#cat-nota-cancelar').onclick = () => $('#cat-nota-modal').classList.remove('visible');
     $('#cat-nota-guardar').onclick = guardarNota;
     $('#cat-nota-eliminar').onclick = eliminarNota;
@@ -164,8 +189,20 @@
     $('#lector-catecismo').classList.remove('oculto');
     document.body.style.overflow = 'hidden';
     await cargarDatos();
-    if (!capActual) mostrarIndice();
+    const marc = leerMarcador();
+    if (marc && DATOS[marc.cap]) {
+      renderCapitulo(marc.cap, marc.num);
+    } else if (!capActual) mostrarIndice();
     else renderCapitulo(capActual);
+    const cuerpoEl = $('#cat-cuerpo');
+    if (!cuerpoEl.dataset.marcadorListo) {
+      cuerpoEl.dataset.marcadorListo = '1';
+      let timerScroll = null;
+      cuerpoEl.addEventListener('scroll', () => {
+        clearTimeout(timerScroll);
+        timerScroll = setTimeout(() => guardarMarcador(false), 900);
+      });
+    }
   }
 
   function toggleIndice() {
@@ -437,6 +474,96 @@
         mostrarNotas();
       };
     });
+  }
+
+  /* ---------- selecciones subrayadas ---------- */
+  const NOMBRES_COLOR = { 1: 'amarillo', 2: 'verde', 3: 'azul', 4: 'rosa' };
+
+  function mostrarSelecciones() {
+    const bq = $('#cat-busqueda');
+    $('#cat-indice').classList.add('oculto');
+    const m = marcas();
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    let items = [];
+    Object.keys(m).forEach((id) => {
+      const partes = id.split(':');
+      const cap = partes[0], num = parseInt(partes[1], 10);
+      if (!DATOS || !DATOS[cap]) return;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = m[id];
+      tmp.querySelectorAll('[class^="marca-"]').forEach((sp) => {
+        const color = sp.className.replace('marca-', '');
+        items.push({ cap, num, color, texto: sp.textContent.trim() });
+      });
+    });
+    let html = '<div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.7rem">' +
+      '<button id="cat-sel-volver" style="border:1px solid rgba(120,120,120,.4);background:none;color:inherit;border-radius:8px;padding:.3rem .6rem">←</button>' +
+      '<b>Selecciones subrayadas</b></div>';
+    if (!items.length) {
+      html += '<p style="opacity:.6;padding:1rem">Todavía no hay subrayados. Seleccioná texto en cualquier numeral y elegí un color de la paleta.</p>';
+    }
+    items.forEach((it, i) => {
+      const ref = referenciaDe(it.cap, it.num).linea;
+      html += '<div class="cat-resultado" data-i="' + i + '">' +
+        '<div class="res-cap"><span class="marca-' + it.color + '" style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:.3rem"></span>' +
+        esc(NOMBRES_COLOR[it.color] || '') + ' — numeral ' + it.num + '</div>' +
+        '<div style="font-size:.92rem" class="marca-' + it.color + '" >«' + esc(it.texto.slice(0, 180)) + '»</div>' +
+        '<div class="res-cap" style="margin-top:.15rem">' + esc(ref) + '</div>' +
+        '</div>';
+    });
+    bq.innerHTML = html;
+    bq.classList.add('visible');
+    $('#cat-sel-volver').onclick = () => bq.classList.remove('visible');
+    bq.querySelectorAll('.cat-resultado').forEach((r) => {
+      r.onclick = () => {
+        const it = items[parseInt(r.dataset.i, 10)];
+        bq.classList.remove('visible');
+        renderCapitulo(it.cap, it.num);
+      };
+    });
+  }
+
+  /* ---------- marcador de lectura ---------- */
+  const LS_MARCADOR = 'cat_marcador_v1';
+
+  function numeralVisible() {
+    const cuerpo = $('#cat-cuerpo');
+    const nums = cuerpo.querySelectorAll('.cat-num');
+    for (const p of nums) {
+      const r = p.getBoundingClientRect();
+      if (r.bottom > 90) return parseInt(p.dataset.num, 10);
+    }
+    return nums.length ? parseInt(nums[nums.length - 1].dataset.num, 10) : null;
+  }
+
+  function guardarMarcador(aviso) {
+    if (!capActual) return;
+    const num = numeralVisible();
+    const datos = { cap: capActual, num, ts: Date.now() };
+    localStorage.setItem(LS_MARCADOR, JSON.stringify(datos));
+    syncPoner('catecismo_marcador', 'ultimo', datos);
+    if (aviso) {
+      const t = $('#cat-titulo');
+      const antes = t.textContent;
+      t.textContent = '🔖 Marcador guardado';
+      setTimeout(() => { t.textContent = antes; }, 1400);
+    }
+  }
+
+  function leerMarcador() {
+    try { return JSON.parse(localStorage.getItem(LS_MARCADOR)); } catch (e) { return null; }
+  }
+
+  function irAlMarcador() {
+    const m = leerMarcador();
+    if (!m || !DATOS[m.cap]) {
+      const t = $('#cat-titulo');
+      const antes = t.textContent;
+      t.textContent = 'No hay marcador guardado';
+      setTimeout(() => { t.textContent = antes; }, 1400);
+      return;
+    }
+    renderCapitulo(m.cap, m.num);
   }
 
   /* ---------- buscador ---------- */

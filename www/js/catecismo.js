@@ -109,7 +109,7 @@
       '  <button data-acc="anclar" id="cat-acc-anclar">📌 Anclar a la vista principal</button>' +
       '  <button data-acc="cerrar">✕ Cerrar catecismo</button>' +
       '</div>' +
-      '<div class="cat-cuerpo" id="cat-cuerpo"></div>' +
+      '<div class="cat-cuerpo" id="cat-cuerpo" lang="es"></div>' +
       '<div id="cat-indice" class="oculto"></div>' +
       '<div id="cat-busqueda"></div>';
 

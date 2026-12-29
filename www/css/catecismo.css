@@ -260,6 +260,16 @@
 .cat-cuerpo.alin-left p, .cat-cuerpo.alin-left .cat-num { text-align: left; }
 .cat-cuerpo.alin-center p, .cat-cuerpo.alin-center .cat-num { text-align: center; }
 .cat-cuerpo.alin-right p, .cat-cuerpo.alin-right .cat-num { text-align: right; }
-.cat-cuerpo.alin-justify p, .cat-cuerpo.alin-justify .cat-num { text-align: justify; }
+.cat-cuerpo.alin-justify p, .cat-cuerpo.alin-justify .cat-num {
+  text-align: justify;
+  text-justify: inter-word;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  hyphens: auto;
+  word-break: normal;
+  overflow-wrap: normal;
+  word-spacing: normal;
+  text-align-last: left;   /* la ultima linea queda suelta, sin estirar */
+}
 #cat-formatos .fmt-activo { background: #6f42c1; color: #fff; border-color: #6f42c1; }
 #cat-formatos .fmt-fila button { min-width: 34px; }

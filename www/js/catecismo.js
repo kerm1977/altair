@@ -845,8 +845,12 @@ else if (acc === 'cerrar') confirmarCerrar();
       const antes = t.textContent;
       t.textContent = '🔖 Marcador guardado';
       setTimeout(() => { t.textContent = antes; }, 1400);
+      if (paginasCache.length) {
+        const pos = $('#cat-cuerpo').scrollTop;
+        renderHoja(paginaActual);
+        $('#cat-cuerpo').scrollTop = pos;   // conservar la posicion — nada de saltos
+      }
     }
-    if (paginasCache.length) renderHoja(paginaActual);
   }
 
   function leerMarcador() {

@@ -133,7 +133,8 @@
     <div class="step-indicator-fixed badge text-secondary px-4 py-2 rounded-pill fs-6 shadow-sm">
         <i class="bi bi-bookmark-fill text-danger me-1" id="badge-icon"></i> 
         <span id="step-badge" class="fw-bold text-dark">Inicio</span>
-        <i id="icono-musica" class="bi bi-music-note-beamed ms-2 text-danger" style="cursor:pointer" title="Música"></i>
+        <span class="mx-2" style="opacity:.35;user-select:none;font-weight:300">|</span>
+        <span id="icono-musica" class="text-danger d-inline-flex align-items-center justify-content-center rounded-circle" style="cursor:pointer;width:28px;height:28px;background:rgba(220,53,69,.12);margin-left:.1rem" title="Música"><i class="bi bi-music-note-beamed"></i></span>
     </div>
 
     <!-- Container Principal -->
@@ -971,13 +972,13 @@ document.addEventListener('click', function (e) {
 </div>
 
 <!-- mini reproductor flotante -->
-<div id="musica-player" style="display:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:2140;background:#fff;border-radius:25px;box-shadow:0 6px 22px rgba(0,0,0,.25);padding:8px 16px;align-items:center;gap:10px;max-width:92%">
-    <i class="bi bi-music-note text-danger"></i>
-    <span id="musica-sonando" class="small text-truncate" style="max-width:200px"></span>
-    <button class="btn btn-sm btn-outline-danger rounded-circle" onclick="musicaApp.detener()" title="Detener"><i class="bi bi-stop-fill"></i></button>
+<div id="musica-player" style="display:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:2140;background:#fff;border-radius:25px;box-shadow:0 6px 22px rgba(0,0,0,.25);padding:6px 12px;align-items:center;gap:8px;max-width:92%">
+    <button class="btn btn-sm btn-danger rounded-circle" onclick="musicaApp.togglePlay()" title="Play / Pausa" style="width:32px;height:32px;padding:0"><i class="bi bi-play-fill" id="musica-play-icono"></i></button>
+    <button class="btn btn-sm btn-outline-danger rounded-circle" onclick="musicaApp.detener()" title="Detener" style="width:32px;height:32px;padding:0"><i class="bi bi-stop-fill"></i></button>
+    <span id="musica-sonando" class="small text-truncate" style="max-width:170px"></span>
 </div>
 
-<script src="js/musica.js"></script>
+<script src="js/musica.js?v=2"></script>
 
 <script>
 document.addEventListener('click', function (e) {

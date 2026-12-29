@@ -306,3 +306,39 @@
 #cat-cerrar-modal .cancelar { background: #e9ecef; color: #333; }
 
 .fmt-num { opacity: .55; font-size: .85em; font-weight: 400; }
+
+/* tirita roja del marcador de lectura — corona la hoja */
+.cat-tirita {
+  margin: -1rem -.9rem 1rem;
+  padding: .55rem 1rem .5rem;
+  background: linear-gradient(135deg, #c92a2a, #e03131);
+  color: #fff; font-weight: 700; font-size: .85rem;
+  text-align: center; letter-spacing: .02em;
+  box-shadow: 0 3px 10px rgba(201,42,42,.35);
+  position: sticky; top: -1rem; z-index: 4;
+}
+.cat-num-marcado {
+  border-left: 4px solid #e03131;
+  padding-left: .6rem;
+  margin-left: -.9rem;
+  background: rgba(224,49,49,.07);
+  border-radius: 0 8px 8px 0;
+}
+
+/* mini modal de propuesta de marcador */
+#cat-prop-marcador {
+  position: fixed; z-index: 2147483250; display: none;
+  background: #fff; color: #222; border-radius: 12px;
+  padding: .7rem .8rem; width: 220px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.35);
+  border-top: 4px solid #e03131;
+}
+#cat-prop-marcador.visible { display: block; }
+#cat-prop-marcador .pm-txt { font-size: .88rem; margin-bottom: .55rem; line-height: 1.4; }
+#cat-prop-marcador .pm-botones { display: flex; gap: .4rem; }
+#cat-prop-marcador button {
+  border: none; border-radius: 8px; padding: .45rem .6rem;
+  font-weight: 700; font-size: .85rem; flex: 1; cursor: pointer;
+}
+#cat-prop-marcador .pm-si { background: #e03131; color: #fff; }
+#cat-prop-marcador .pm-no { background: #e9ecef; color: #555; }

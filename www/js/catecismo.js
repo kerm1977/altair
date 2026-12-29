@@ -191,6 +191,11 @@ else if (acc === 'cerrar') confirmarCerrar();
       }
     }, { passive: true });
     cuerpoNav.addEventListener('click', (e) => {
+      const pNumeral = e.target.closest('.cat-num');
+      if (pNumeral && !window.getSelection().toString() && !e.target.closest('.nro,.nota-ind')) {
+        proponerMarcador(pNumeral.dataset.cap, parseInt(pNumeral.dataset.num, 10), e.clientX, e.clientY);
+        return;
+      }
       if (window.getSelection().toString()) return;           // hay seleccion — no es paso de hoja
       if (e.target.closest('.nro,.nota-ind,a,button,#cat-menu,#cat-formatos,#cat-menu-btn,#cat-indice,#cat-busqueda,input,textarea,select')) return; // toco un control
       if (!$('#cat-indice').classList.contains('oculto') || $('#cat-busqueda').classList.contains('visible')) return; // navegando paneles
@@ -283,15 +288,8 @@ else if (acc === 'cerrar') confirmarCerrar();
       renderCapitulo(marc.cap, marc.num);
     } else if (!capActual) mostrarIndice();
     else renderCapitulo(capActual);
-    const cuerpoEl = $('#cat-cuerpo');
-    if (!cuerpoEl.dataset.marcadorListo) {
-      cuerpoEl.dataset.marcadorListo = '1';
-      let timerScroll = null;
-      cuerpoEl.addEventListener('scroll', () => {
-        clearTimeout(timerScroll);
-        timerScroll = setTimeout(() => guardarMarcador(false), 900);
-      });
-    }
+    // el marcador solo se pone a mano: tocando un numeral y confirmando,
+    // o con "guardar marcador aqui" del menu — nada de autoguardado sorpresa
   }
 
   function toggleIndice() {
@@ -531,14 +529,19 @@ else if (acc === 'cerrar') confirmarCerrar();
         const indNota = tieneNota ? '<span class="nota-ind">📝</span>' : '';
         const marc = leerMarcador();
         const esMarcador = marc && marc.cap === clave && marc.num === b.num;
-        const indMarcador = esMarcador ? '<span class="marcador-ind" title="Tu marcador está aquí">🔖</span>' : '';
-        html += '<p class="cat-num" data-cap="' + clave + '" data-num="' + b.num + '" id="num-' + b.num + '">' +
+        const indMarcador = '';
+        html += '<p class="cat-num' + (esMarcador ? ' cat-num-marcado' : '') + '" data-cap="' + clave + '" data-num="' + b.num + '" id="num-' + b.num + '">' +
           '<span class="nro" title="Tocar para nota">' + b.num + '</span>' +
           '<span class="texto">' + contenido + '</span>' + indNota + indMarcador + '</p>';
       } else {
         html += '<p>' + marcarCitas(b.x) + '</p>';
       }
     });
+    // tirita roja: esta hoja tiene el marcador de lectura
+    const marcHoja = leerMarcador();
+    if (marcHoja && marcHoja.cap === clave && paginasCache[idx].some((b) => b.t === 'n' && b.num === marcHoja.num)) {
+      html = '<div class="cat-tirita" title="Aquí dejaste la lectura"><span>🔖 Aquí dejaste la lectura — numeral ' + marcHoja.num + '</span></div>' + html;
+    }
     const cuerpo = $('#cat-cuerpo');
     cuerpo.innerHTML = html;
     cuerpo.scrollTop = 0;
@@ -858,6 +861,43 @@ else if (acc === 'cerrar') confirmarCerrar();
         $('#cat-cuerpo').scrollTop = pos;   // conservar la posicion — nada de saltos
       }
     }
+  }
+
+  /* mini modal: dejar la lectura hasta aqui */
+  function proponerMarcador(cap, num, x, y) {
+    let pm = $('#cat-prop-marcador');
+    if (!pm) {
+      pm = document.createElement('div');
+      pm.id = 'cat-prop-marcador';
+      document.body.appendChild(pm);
+      document.addEventListener('mousedown', (e) => {
+        if (!pm.contains(e.target)) pm.classList.remove('visible');
+      });
+    }
+    pm.innerHTML =
+      '<div class="pm-txt">¿Dejar la lectura hasta aquí?<br><strong>Numeral ' + num + '</strong></div>' +
+      '<div class="pm-botones">' +
+      '  <button class="pm-si">🔖 Dejar aquí</button>' +
+      '  <button class="pm-no">No</button>' +
+      '</div>';
+    pm.querySelector('.pm-si').onclick = () => {
+      const datos = { cap, num, ts: Date.now() };
+      localStorage.setItem(LS_MARCADOR, JSON.stringify(datos));
+      syncPoner('catecismo_marcador', 'ultimo', datos);
+      pm.classList.remove('visible');
+      if (cap === capActual && paginasCache.length) {
+        const pos = $('#cat-cuerpo').scrollTop;
+        renderHoja(paginaActual);
+        $('#cat-cuerpo').scrollTop = pos;
+      }
+    };
+    pm.querySelector('.pm-no').onclick = () => pm.classList.remove('visible');
+    // posicion cerca del toque, sin salirse de pantalla
+    const px = Math.min(Math.max(12, x - 110), window.innerWidth - 240);
+    const py = Math.min(Math.max(60, y - 110), window.innerHeight - 130);
+    pm.style.left = px + 'px';
+    pm.style.top = py + 'px';
+    pm.classList.add('visible');
   }
 
   function leerMarcador() {

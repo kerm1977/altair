@@ -70,6 +70,7 @@
       '  <button id="cat-cerrar" title="Cerrar">✕</button>' +
       '  <button id="cat-indice-btn" title="Capítulos">☰</button>' +
       '  <button id="cat-buscar-btn" title="Buscar">🔍</button>' +
+      '  <button id="cat-notas-btn" title="Mis notas guardadas">📝</button>' +
       '  <span class="cat-titulo" id="cat-titulo">Catecismo</span>' +
       '  <button id="cat-menos" title="Letra más pequeña">A−</button>' +
       '  <button id="cat-mas" title="Letra más grande">A+</button>' +
@@ -86,13 +87,16 @@
       '<span class="color-dot" data-c="2" style="background:#8ce99a"></span>' +
       '<span class="color-dot" data-c="3" style="background:#74c0fc"></span>' +
       '<span class="color-dot" data-c="4" style="background:#faa2c1"></span>' +
-      '<span class="borrar" data-c="0">✕</span>';
+      '<span class="borrar" data-c="0">✕</span>' +
+      '<span class="borrar" data-nota="1" title="Crear nota de la selección" style="border-left:1px solid rgba(255,255,255,.3);padding-left:.45rem">📝</span>';
 
     const modal = document.createElement('div');
     modal.id = 'cat-nota-modal';
     modal.innerHTML =
       '<div class="caja">' +
-      '  <div style="font-weight:700;margin-bottom:.4rem" id="cat-nota-titulo">Nota</div>' +
+      '  <div style="font-weight:700;margin-bottom:.2rem" id="cat-nota-titulo">Nota</div>' +
+      '  <div id="cat-nota-ref" style="font-size:.78rem;color:#777;margin-bottom:.5rem"></div>' +
+      '  <input id="cat-nota-nombre" placeholder="Nombre de la nota" style="width:100%;border-radius:8px;border:1px solid #ccc;padding:.45rem .6rem;margin-bottom:.5rem;font-size:.95rem">' +
       '  <textarea id="cat-nota-texto" placeholder="Escribí tu nota sobre este numeral..."></textarea>' +
       '  <div class="botones">' +
       '    <button class="eliminar" id="cat-nota-eliminar">Eliminar</button>' +
@@ -108,6 +112,7 @@
     $('#cat-cerrar').onclick = cerrar;
     $('#cat-indice-btn').onclick = toggleIndice;
     $('#cat-buscar-btn').onclick = toggleBusqueda;
+    $('#cat-notas-btn').onclick = mostrarNotas;
     $('#cat-tema').onclick = ciclarTema;
     $('#cat-mas').onclick = () => ajustarLetra(2);
     $('#cat-menos').onclick = () => ajustarLetra(-2);
@@ -117,6 +122,9 @@
 
     paleta.querySelectorAll('[data-c]').forEach((d) => {
       d.addEventListener('mousedown', (e) => { e.preventDefault(); aplicarMarca(parseInt(d.dataset.c, 10)); });
+    });
+    paleta.querySelector('[data-nota]').addEventListener('mousedown', (e) => {
+      e.preventDefault(); notaDesdeSeleccion();
     });
     document.addEventListener('selectionchange', alSeleccionar);
     document.addEventListener('mousedown', (e) => {
@@ -199,7 +207,9 @@
       } else if (b.t === 'n') {
         const id = clave + ':' + b.num;
         const contenido = m[id] || b.x;
-        const indNota = n[id] ? '<span class="nota-ind">📝</span>' : '';
+        const prefijoNota = clave + ':' + b.num;
+        const tieneNota = Object.keys(n).some((k) => k === prefijoNota || k.startsWith(prefijoNota + ':'));
+        const indNota = tieneNota ? '<span class="nota-ind">📝</span>' : '';
         html += '<p class="cat-num" data-cap="' + clave + '" data-num="' + b.num + '" id="num-' + b.num + '">' +
           '<span class="nro" title="Tocar para nota">' + b.num + '</span>' +
           '<span class="texto">' + contenido + '</span>' + indNota + '</p>';
@@ -236,7 +246,7 @@
     const p = nodo.closest ? nodo.closest('.cat-num') : null;
     if (!p || !$('#lector-catecismo').contains(p) || !$('#lector-catecismo').contains(nodo)) return;
     if (!p.contains(r.startContainer) || !p.contains(r.endContainer)) return;
-    paletaSel = { cap: p.dataset.cap, num: parseInt(p.dataset.num, 10), range: r.cloneRange() };
+    paletaSel = { cap: p.dataset.cap, num: parseInt(p.dataset.num, 10), range: r.cloneRange(), texto: sel.toString().trim() };
     const rect = r.getBoundingClientRect();
     paleta.style.left = Math.max(8, Math.min(window.innerWidth - 190, rect.left + rect.width / 2 - 90)) + 'px';
     paleta.style.top = Math.max(8, rect.top - 48) + 'px';
@@ -277,27 +287,78 @@
   }
 
   /* ---------- notas ---------- */
-  let notaActual = null;
-  function abrirNota(cap, num) {
-    notaActual = { cap, num };
-    const id = cap + ':' + num;
+  let notaActual = null;  // {id, cap, num, fragmento}
+
+  function encabezadosPrevios(cap, num) {
+    const capD = DATOS[cap];
+    const encs = [];
+    for (const b of capD.bloques) {
+      if (b.t === 'n' && b.num === num) break;
+      if (b.t === 'h') encs.push(b.x);
+    }
+    return encs.slice(-2);
+  }
+
+  function referenciaDe(cap, num) {
+    const capTitulo = (DATOS[cap].titulo || '').replace(/^Catecismo[^,]*,\s*/i, '');
+    const encs = encabezadosPrevios(cap, num);
+    return {
+      capitulo: capTitulo,
+      seccion: encs.join(' — '),
+      linea: capTitulo + ' · ' + (encs.length ? encs.join(' — ') + ' · ' : '') + 'Numeral ' + num
+    };
+  }
+
+  function notasDelNumeral(cap, num) {
+    const prefijo = cap + ':' + num;
     const n = notas();
-    $('#cat-nota-titulo').textContent = 'Nota — numeral ' + num;
-    $('#cat-nota-texto').value = n[id] || '';
+    return Object.keys(n).filter((k) => k === prefijo || k.startsWith(prefijo + ':')).map((k) => [k, n[k]]);
+  }
+
+  function abrirNota(cap, num, fragmento, idExistente) {
+    const previas = notasDelNumeral(cap, num);
+    let id = idExistente || null;
+    if (!id && previas.length === 1) id = previas[0][0];      // editar la unica existente
+    if (!id) id = cap + ':' + num + ':' + Date.now().toString(36);
+    const prev = idExistente || previas.length ? (notas()[id] || null) : null;
+    notaActual = { id, cap, num, fragmento: fragmento || (prev && prev.fragmento) || '' };
+    const ref = referenciaDe(cap, num);
+    $('#cat-nota-titulo').textContent = prev ? 'Editar nota' : 'Nueva nota';
+    $('#cat-nota-ref').textContent = ref.linea;
+    $('#cat-nota-nombre').value = (prev && prev.nombre) || '';
+    $('#cat-nota-texto').value = prev ? (prev.texto || '')
+      : (fragmento ? '\u00ab' + fragmento + '\u00bb\n\n' : '');
     $('#cat-nota-modal').classList.add('visible');
-    setTimeout(() => $('#cat-nota-texto').focus(), 120);
+    setTimeout(() => $('#cat-nota-nombre').focus(), 120);
+  }
+
+  function notaDesdeSeleccion() {
+    if (!paletaSel) return;
+    const { cap, num, texto } = paletaSel;
+    window.getSelection().removeAllRanges();
+    $('#cat-paleta').classList.remove('visible');
+    paletaSel = null;
+    abrirNota(cap, num, texto);
   }
 
   function guardarNota() {
     if (!notaActual) return;
-    const id = notaActual.cap + ':' + notaActual.num;
+    const nombre = $('#cat-nota-nombre').value.trim();
     const texto = $('#cat-nota-texto').value.trim();
     const n = notas();
-    if (texto) {
-      n[id] = texto;
-      syncPoner('catecismo_notas', id, { texto, cap: notaActual.cap, num: notaActual.num });
+    if (nombre || texto) {
+      n[notaActual.id] = {
+        nombre: nombre || ('Nota del numeral ' + notaActual.num),
+        texto,
+        fragmento: notaActual.fragmento || '',
+        cap: notaActual.cap,
+        num: notaActual.num,
+        ref: referenciaDe(notaActual.cap, notaActual.num).linea,
+        creada: new Date().toISOString()
+      };
+      syncPoner('catecismo_notas', notaActual.id, n[notaActual.id]);
     } else {
-      delete n[id];
+      delete n[notaActual.id];
     }
     localStorage.setItem(LS_NOTAS, JSON.stringify(n));
     $('#cat-nota-modal').classList.remove('visible');
@@ -307,14 +368,75 @@
 
   function eliminarNota() {
     if (!notaActual) return;
-    const id = notaActual.cap + ':' + notaActual.num;
     const n = notas();
-    delete n[id];
+    delete n[notaActual.id];
     localStorage.setItem(LS_NOTAS, JSON.stringify(n));
-    syncPoner('catecismo_notas', id, { texto: '', borrada: true });
+    syncPoner('catecismo_notas', notaActual.id, { borrada: true });
     $('#cat-nota-modal').classList.remove('visible');
     renderCapitulo(notaActual.cap, notaActual.num);
     notaActual = null;
+  }
+
+  /* ---------- area de notas guardadas ---------- */
+  function mostrarNotas() {
+    const bq = $('#cat-busqueda');
+    $('#cat-indice').classList.add('oculto');
+    const n = notas();
+    const ids = Object.keys(n).sort((a, b) => {
+      const fa = (n[a] && n[a].creada) || ''; const fb = (n[b] && n[b].creada) || '';
+      return fa < fb ? 1 : -1;
+    });
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    let html = '<div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.7rem">' +
+      '<button id="cat-notas-volver" style="border:1px solid rgba(120,120,120,.4);background:none;color:inherit;border-radius:8px;padding:.3rem .6rem">←</button>' +
+      '<b>Mis notas guardadas</b></div>';
+    if (!ids.length) {
+      html += '<p style="opacity:.6;padding:1rem">Todavía no tenés notas. Seleccioná texto en cualquier numeral y tocá 📝 en la paleta de colores, o tocá el numerito del numeral.</p>';
+    }
+    ids.forEach((id) => {
+      const nota = n[id];
+      if (typeof nota === 'string') return;   // formato viejo: se ignora en la lista
+      html += '<div class="cat-resultado" data-id="' + esc(id) + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center">' +
+        '<b>' + esc(nota.nombre) + '</b>' +
+        '<span style="display:flex;gap:.5rem">' +
+        '<span class="editar-nota" data-id="' + esc(id) + '" style="cursor:pointer" title="Editar">✎</span>' +
+        '<span class="borrar-nota" data-id="' + esc(id) + '" style="cursor:pointer" title="Eliminar">🗑</span>' +
+        '</span></div>' +
+        '<div class="res-cap">' + esc(nota.ref || ('Numeral ' + nota.num)) + '</div>' +
+        (nota.fragmento ? '<div style="opacity:.75;font-size:.86rem;font-style:italic">«' + esc(nota.fragmento.slice(0, 130)) + '»</div>' : '') +
+        (nota.texto ? '<div style="font-size:.9rem;margin-top:.15rem">' + esc(nota.texto.slice(0, 160)) + '</div>' : '') +
+        '</div>';
+    });
+    bq.innerHTML = html;
+    bq.classList.add('visible');
+    $('#cat-notas-volver').onclick = () => bq.classList.remove('visible');
+    bq.querySelectorAll('.cat-resultado').forEach((r) => {
+      r.onclick = (e) => {
+        if (e.target.classList.contains('editar-nota') || e.target.classList.contains('borrar-nota')) return;
+        const nota = notas()[r.dataset.id];
+        if (!nota) return;
+        bq.classList.remove('visible');
+        renderCapitulo(nota.cap, nota.num);
+      };
+    });
+    bq.querySelectorAll('.editar-nota').forEach((x) => {
+      x.onclick = () => {
+        const nota = notas()[x.dataset.id];
+        if (!nota) return;
+        bq.classList.remove('visible');
+        abrirNota(nota.cap, nota.num, nota.fragmento, x.dataset.id);
+      };
+    });
+    bq.querySelectorAll('.borrar-nota').forEach((x) => {
+      x.onclick = () => {
+        const n2 = notas();
+        delete n2[x.dataset.id];
+        localStorage.setItem(LS_NOTAS, JSON.stringify(n2));
+        syncPoner('catecismo_notas', x.dataset.id, { borrada: true });
+        mostrarNotas();
+      };
+    });
   }
 
   /* ---------- buscador ---------- */

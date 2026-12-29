@@ -68,15 +68,18 @@
     el.innerHTML =
       '<div class="cat-barra">' +
       '  <button id="cat-menu-btn" title="Menú">☰</button>' +
+      '  <button id="cat-menu2-btn" title="Más opciones" style="font-size:1.15rem;line-height:1">⋮</button>' +
       '  <span class="cat-titulo" id="cat-titulo">Catecismo</span>' +
       '</div>' +
       '<div id="cat-menu" class="oculto">' +
       '  <button data-acc="indice">📖 Capítulos</button>' +
-      '  <button data-acc="buscar">🔍 Buscar</button>' +
       '  <button data-acc="selecciones">🖍 Selecciones subrayadas</button>' +
-      '  <button data-acc="notas">📝 Mis notas guardadas</button>' +
       '  <button data-acc="marcador-guardar">🔖 Guardar marcador aquí</button>' +
       '  <button data-acc="marcador-ir">📍 Ir al marcador</button>' +
+      '</div>' +
+      '<div id="cat-menu2" class="oculto">' +
+      '  <button data-acc="buscar">🔍 Buscar</button>' +
+      '  <button data-acc="notas">📝 Mis notas guardadas</button>' +
       '  <button data-acc="mas">A+ Aumentar letra</button>' +
       '  <button data-acc="menos">A− Disminuir letra</button>' +
       '  <button data-acc="tema">◐ Color del tema</button>' +
@@ -117,13 +120,33 @@
 
     $('#cat-menu-btn').onclick = (e) => {
       e.stopPropagation();
+      $('#cat-menu2').classList.add('oculto');
       $('#cat-menu').classList.toggle('oculto');
     };
+    $('#cat-menu2-btn').onclick = (e) => {
+      e.stopPropagation();
+      $('#cat-menu').classList.add('oculto');
+      $('#cat-menu2').classList.toggle('oculto');
+    };
     document.addEventListener('click', (e) => {
-      const menu = $('#cat-menu');
-      if (menu && !menu.classList.contains('oculto') && !menu.contains(e.target) && e.target.id !== 'cat-menu-btn') {
-        menu.classList.add('oculto');
-      }
+      ['#cat-menu', '#cat-menu2'].forEach((sel) => {
+        const menu = $(sel);
+        if (menu && !menu.classList.contains('oculto') && !menu.contains(e.target) && e.target.id !== 'cat-menu-btn' && e.target.id !== 'cat-menu2-btn') {
+          menu.classList.add('oculto');
+        }
+      });
+    });
+    $('#cat-menu2').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-acc]');
+      if (!b) return;
+      $('#cat-menu2').classList.add('oculto');
+      const acc = b.dataset.acc;
+      if (acc === 'buscar') toggleBusqueda();
+      else if (acc === 'notas') mostrarNotas();
+      else if (acc === 'mas') ajustarLetra(2);
+      else if (acc === 'menos') ajustarLetra(-2);
+      else if (acc === 'tema') ciclarTema();
+      else if (acc === 'cerrar') cerrar();
     });
     $('#cat-menu').addEventListener('click', (e) => {
       const b = e.target.closest('[data-acc]');

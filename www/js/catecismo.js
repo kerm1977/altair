@@ -47,17 +47,46 @@
   }
 
   function ordenClaves() {
-    const peso = (k) => {
-      if (k.startsWith('lettera')) return 0;
-      if (k.startsWith('aposcons')) return 1;
-      if (k.startsWith('prologue')) return 2;
-      return 10;
+    // orden de lectura real: constitucion apostolica, prologo, luego las 4 partes
+    // en el orden en que fueron transcritas (orden de insercion del json)
+    const llaves = Object.keys(DATOS);
+    const intro = [];
+    if (llaves.includes('aposcons')) intro.push('aposcons');
+    if (llaves.includes('lettera')) intro.push('lettera');
+    if (llaves.includes('prologue')) intro.push('prologue');
+    const resto = llaves.filter((k) => !intro.includes(k));
+    const primerNum = (k) => {
+      const n = DATOS[k].bloques.find((b) => b.t === 'n');
+      return n ? n.num : 99999;
     };
-    return Object.keys(DATOS).sort((a, b) => {
-      const pa = peso(a), pb = peso(b);
-      if (pa !== pb) return pa - pb;
-      return a < b ? -1 : 1;
-    });
+    resto.sort((a, b) => primerNum(a) - primerNum(b));
+    return intro.concat(resto);
+  }
+
+  /* extrae la estructura real de cada capitulo desde sus encabezados */
+  function estructuraDe(clave) {
+    const cap = DATOS[clave];
+    const est = { parte: '', seccion: '', titulo: '' };
+    for (const b of cap.bloques) {
+      if (b.t !== 'h') break;
+      const x = b.x.trim();
+      if (/^(PRIMERA|SEGUNDA|TERCERA|CUARTA)\s+PARTE/i.test(x)) est.parte = x;
+      else if (/SECCI[OÓ]N/i.test(x) && !est.seccion) est.seccion = x;
+      else if (/^(CAP[IÍ]TULO|ART[IÍ]CULO)/i.test(x)) est.titulo = x;  // el ultimo gana: el articulo es mas especifico
+    }
+    if (!est.titulo) {
+      const hs = cap.bloques.filter((b) => b.t === 'h');
+      if (hs.length) est.titulo = hs[hs.length - 1].x.trim();
+    }
+    if (!est.titulo) est.titulo = (cap.titulo || clave).replace(/^Catecismo[^,]*,\s*/i, '');
+    return est;
+  }
+
+  function tituloCorto(clave) {
+    const est = estructuraDe(clave);
+    let t = est.titulo;
+    if (t.length > 70) t = t.slice(0, 67) + '…';
+    return t.charAt(0) + t.slice(1).toLowerCase().replace(/cap[ií]tulo|art[ií]culo|secci[oó]n/g, (m) => m.toUpperCase().charAt(0) + m.slice(1).toLowerCase());
   }
 
   function construir() {
@@ -240,15 +269,34 @@
     const ind = $('#cat-indice');
     $('#cat-busqueda').classList.remove('visible');
     let html = '';
-    let partePrev = '';
+    let partePrev = '__ini__';
+    let seccionPrev = '';
+    let numero = 0;
     ordenClaves().forEach((clave) => {
-      const parte = nombreParte(clave);
-      if (parte !== partePrev) {
-        html += '<div class="parte-titulo">' + parte + '</div>';
-        partePrev = parte;
+      const est = estructuraDe(clave);
+      // encabezado de parte cuando cambia
+      let parteNom = est.parte;
+      if (!parteNom) {
+        parteNom = clave.startsWith('p2') ? 'SEGUNDA PARTE LA CELEBRACIÓN DEL MISTERIO CRISTIANO'
+          : clave.startsWith('p3') ? 'TERCERA PARTE LA VIDA EN CRISTO'
+          : clave.startsWith('p4') ? 'CUARTA PARTE LA ORACIÓN CRISTIANA'
+          : clave.startsWith('p1') ? 'PRIMERA PARTE LA PROFESIÓN DE LA FE'
+          : 'DOCUMENTOS INTRODUCTORIOS';
       }
-      const titulo = (DATOS[clave].titulo || clave).replace(/^Catecismo[^,]*,\s*/i, '');
-      html += '<button class="cap-item" data-cap="' + clave + '">' + titulo + '</button>';
+      if (parteNom !== partePrev) {
+        html += '<div class="parte-titulo">' + parteNom + '</div>';
+        partePrev = parteNom;
+        seccionPrev = '';
+      }
+      if (est.seccion && est.seccion !== seccionPrev) {
+        html += '<div class="seccion-titulo">' + est.seccion + '</div>';
+        seccionPrev = est.seccion;
+      }
+      numero++;
+      const nums = DATOS[clave].bloques.filter((b) => b.t === 'n').map((b) => b.num);
+      const rango = nums.length ? ' <span class="cap-rango">nn. ' + Math.min.apply(null, nums) + '–' + Math.max.apply(null, nums) + '</span>' : '';
+      html += '<button class="cap-item" data-cap="' + clave + '">' +
+        '<span class="cap-num">' + numero + '</span><span class="cap-texto">' + tituloCorto(clave) + rango + '</span></button>';
     });
     ind.innerHTML = html;
     ind.classList.remove('oculto');
@@ -381,7 +429,7 @@
     capActual = vecino;
     paginasCache = paginar(DATOS[vecino].bloques);
     const idx = delta > 0 ? 0 : paginasCache.length - 1;
-    $('#cat-titulo').textContent = (DATOS[vecino].titulo || 'Catecismo').replace(/^Catecismo[^,]*,\s*/i, '').slice(0, 60);
+    $('#cat-titulo').textContent = tituloCorto(vecino).slice(0, 60);
     renderHoja(idx);
   }
 
@@ -437,7 +485,7 @@
     paginasCache = paginar(cap.bloques);
     paginaActual = scrollANum ? hojaDeNumeral(scrollANum) : 0;
     renderHoja(paginaActual);
-    $('#cat-titulo').textContent = (cap.titulo || 'Catecismo').replace(/^Catecismo[^,]*,\s*/i, '').slice(0, 60);
+    $('#cat-titulo').textContent = tituloCorto(clave).slice(0, 60);
     if (scrollANum) {
       setTimeout(() => {
         const dest = document.getElementById('num-' + scrollANum);

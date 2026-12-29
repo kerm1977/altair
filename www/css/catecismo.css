@@ -233,3 +233,25 @@
 }
 .prog-meta-nombre { font-weight: 800; color: #3d3500; font-size: 1rem; }
 .prog-meta-dias { font-size: .78rem; color: #8a7a45; }
+
+/* indice jerarquico numerado */
+#cat-indice .parte-titulo {
+  font-style: italic; text-align: center;
+  border-top: 1px solid rgba(120,120,120,.25);
+  padding-top: .9rem; margin-top: 1.2rem;
+}
+#cat-indice .parte-titulo:first-child { border-top: none; margin-top: .3rem; padding-top: 0; }
+#cat-indice .seccion-titulo {
+  font-family: 'Playfair Display', serif; font-weight: 700; font-style: italic;
+  font-size: .88rem; text-align: center; opacity: .8;
+  margin: .8rem 0 .2rem;
+}
+#cat-indice .cap-item { display: flex; align-items: baseline; gap: .55rem; }
+#cat-indice .cap-num {
+  flex: none; min-width: 2rem; text-align: right;
+  font-weight: 800; font-size: .8rem; opacity: .55;
+  font-variant-numeric: tabular-nums;
+}
+
+#cat-indice .cap-rango { display: block; font-size: .72rem; opacity: .5; font-weight: 400; }
+#cat-indice .cap-texto { flex: 1; }

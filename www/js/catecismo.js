@@ -629,13 +629,13 @@ else if (acc === 'cerrar') confirmarCerrar();
       } catch (e) {}
     }
     paletaSel = { cap: p.dataset.cap, num: parseInt(p.dataset.num, 10), range: r.cloneRange(), texto: sel.toString().trim() };
-    const rect = r.getBoundingClientRect();
-    paleta.style.left = Math.max(8, Math.min(window.innerWidth - 190, rect.left + rect.width / 2 - 90)) + 'px';
-    // debajo de la seleccion: el menu nativo de copiar/compartir sale ARRIBA — no se tapan
-    const altoPaleta = 46;
-    let py = rect.bottom + 14;
-    if (py + altoPaleta > window.innerHeight - 8) py = rect.top - altoPaleta - 14;  // sin espacio abajo: arriba pero mas lejos
-    paleta.style.top = Math.max(8, py) + 'px';
+    // barra fija abajo centrada: el menu nativo de copiar/compartir del telefono es una
+    // capa del sistema que flota junto a la seleccion y tapa cualquier cosa cercana —
+    // abajo en zona segura jamas lo cruza (asi lo hacen los lectores serios)
+    paleta.style.left = '50%';
+    paleta.style.top = 'auto';
+    paleta.style.bottom = '12px';
+    paleta.style.transform = 'translateX(-50%)';
     paleta.classList.add('visible');
   }
 

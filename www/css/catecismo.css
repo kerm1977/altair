@@ -206,3 +206,30 @@
   font-family: 'Lora', serif;
 }
 #cat-ancla:active { transform: scale(.95); }
+
+/* marcador visible en la hoja y foco de salto */
+.marcador-ind { margin-left: .3rem; font-size: .9rem; }
+.cat-foco { border-radius: 8px; animation: catFlash 2.6s ease; }
+@keyframes catFlash {
+  0%, 60% { background: rgba(111, 66, 193, .22); box-shadow: 0 0 0 4px rgba(111,66,193,.15); }
+  100% { background: transparent; box-shadow: none; }
+}
+.tema-noche .cat-foco { animation-name: catFlashNoche; }
+@keyframes catFlashNoche {
+  0%, 60% { background: rgba(150, 110, 230, .3); box-shadow: 0 0 0 4px rgba(150,110,230,.2); }
+  100% { background: transparent; box-shadow: none; }
+}
+
+/* botones de meta del modal de progreso */
+.prog-meta-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: .7rem 1rem; border-radius: 14px; border: 2px solid #e9e2d0;
+  background: #fffdf6; transition: all .15s ease;
+}
+.prog-meta-btn:hover { border-color: #d4a017; }
+.prog-meta-activa {
+  border-color: #d4a017 !important; background: #fff3cd !important;
+  box-shadow: 0 4px 14px rgba(212,160,23,.25);
+}
+.prog-meta-nombre { font-weight: 800; color: #3d3500; font-size: 1rem; }
+.prog-meta-dias { font-size: .78rem; color: #8a7a45; }

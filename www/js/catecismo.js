@@ -140,7 +140,7 @@
       else if (acc === 'cerrar') cerrar();
     });
     // paso de hoja: deslizar o tocar los bordes (sin romper la seleccion de texto)
-    const cuerpoNav = el.querySelector('#cat-cuerpo');
+    const cuerpoNav = el;  // los gestos cubren todo el catecismo, no solo el texto
     let toqueX = null, toqueY = null;
     cuerpoNav.addEventListener('touchstart', (e) => {
       if (e.touches.length === 1) { toqueX = e.touches[0].clientX; toqueY = e.touches[0].clientY; }
@@ -156,7 +156,8 @@
     }, { passive: true });
     cuerpoNav.addEventListener('click', (e) => {
       if (window.getSelection().toString()) return;           // hay seleccion — no es paso de hoja
-      if (e.target.closest('.nro,.nota-ind,a,button')) return; // toco un control
+      if (e.target.closest('.nro,.nota-ind,a,button,#cat-menu,#cat-formatos,#cat-menu-btn,#cat-indice,#cat-busqueda,input,textarea,select')) return; // toco un control
+      if (!$('#cat-indice').classList.contains('oculto') || $('#cat-busqueda').classList.contains('visible')) return; // navegando paneles
       const x = e.clientX / window.innerWidth;
       if (x < 0.22) cambiarHoja(-1);
       else if (x > 0.78) cambiarHoja(1);
@@ -310,7 +311,10 @@
       else if (acc === 'inter-menos') ajustarInterlineado(-0.1);
     });
     document.addEventListener('click', (e) => {
-      if (!f.classList.contains('oculto') && !f.contains(e.target)) f.classList.add('oculto');
+      if (f.classList.contains('oculto')) return;
+      if (f.contains(e.target)) return;
+      if (e.target.closest('#cat-menu,#cat-menu-btn')) return;  // el toque del menu que lo abrio no lo cierra
+      f.classList.add('oculto');
     });
   }
 
@@ -361,10 +365,24 @@
     return 0;
   }
 
+  function capituloVecino(direccion) {
+    const orden = ordenClaves();
+    const i = orden.indexOf(capActual);
+    const j = i + direccion;
+    return (j >= 0 && j < orden.length) ? orden[j] : null;
+  }
+
   function cambiarHoja(delta) {
     const nueva = paginaActual + delta;
-    if (nueva < 0 || nueva >= paginasCache.length) return;
-    renderHoja(nueva);
+    if (nueva >= 0 && nueva < paginasCache.length) { renderHoja(nueva); return; }
+    // paso continuo: cruzar al capitulo vecino
+    const vecino = capituloVecino(delta);
+    if (!vecino) return;
+    capActual = vecino;
+    paginasCache = paginar(DATOS[vecino].bloques);
+    const idx = delta > 0 ? 0 : paginasCache.length - 1;
+    $('#cat-titulo').textContent = (DATOS[vecino].titulo || 'Catecismo').replace(/^Catecismo[^,]*,\s*/i, '').slice(0, 60);
+    renderHoja(idx);
   }
 
   function renderHoja(idx) {
@@ -383,9 +401,12 @@
         const prefijoNota = clave + ':' + b.num;
         const tieneNota = Object.keys(n).some((k) => k === prefijoNota || k.startsWith(prefijoNota + ':'));
         const indNota = tieneNota ? '<span class="nota-ind">📝</span>' : '';
+        const marc = leerMarcador();
+        const esMarcador = marc && marc.cap === clave && marc.num === b.num;
+        const indMarcador = esMarcador ? '<span class="marcador-ind" title="Tu marcador está aquí">🔖</span>' : '';
         html += '<p class="cat-num" data-cap="' + clave + '" data-num="' + b.num + '" id="num-' + b.num + '">' +
           '<span class="nro" title="Tocar para nota">' + b.num + '</span>' +
-          '<span class="texto">' + contenido + '</span>' + indNota + '</p>';
+          '<span class="texto">' + contenido + '</span>' + indNota + indMarcador + '</p>';
       } else {
         html += '<p>' + b.x + '</p>';
       }
@@ -417,6 +438,15 @@
     paginaActual = scrollANum ? hojaDeNumeral(scrollANum) : 0;
     renderHoja(paginaActual);
     $('#cat-titulo').textContent = (cap.titulo || 'Catecismo').replace(/^Catecismo[^,]*,\s*/i, '').slice(0, 60);
+    if (scrollANum) {
+      setTimeout(() => {
+        const dest = document.getElementById('num-' + scrollANum);
+        if (!dest) return;
+        dest.scrollIntoView({ block: 'center' });
+        dest.classList.add('cat-foco');
+        setTimeout(() => dest.classList.remove('cat-foco'), 2600);
+      }, 60);
+    }
   }
 
   /* ---------- marcador de 4 colores ---------- */
@@ -695,6 +725,7 @@
       t.textContent = '🔖 Marcador guardado';
       setTimeout(() => { t.textContent = antes; }, 1400);
     }
+    if (paginasCache.length) renderHoja(paginaActual);
   }
 
   function leerMarcador() {

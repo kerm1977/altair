@@ -140,6 +140,10 @@ function updateProgressUI() {
     
     const goalElem = document.getElementById('goal-selector');
     if(goalElem) goalElem.value = currentGoal;
+
+    const nombresMeta = { 9: 'Novenario · 9 días', 15: '15 días', 30: '30 días' };
+    const gl = document.getElementById('goal-label');
+    if (gl) gl.textContent = nombresMeta[currentGoal] || (currentGoal + ' días');
     
     const progressPercent = Math.min((currentCount / currentGoal) * 100, 100);
     const progressBar = document.getElementById('goal-progress-bar');
@@ -487,6 +491,113 @@ window.executeProgressReset = function() {
     
     updateProgressUI();
     showCompletion();
+};
+
+
+// --- modal elegante de progreso ---
+let progresoModalObj = null;
+let entradaCatModalObj = null;
+
+function metaActual() {
+    return currentDevotion === 'misericordia' ? userGoalMisericordia : (currentDevotion === 'rosario' ? userGoalRosario : userGoalNino);
+}
+function conteoActual() {
+    return currentDevotion === 'misericordia' ? completedCountMisericordia : (currentDevotion === 'rosario' ? completedCountRosario : completedCountNino);
+}
+
+window.abrirModalProgreso = function() {
+    const el = document.getElementById('progresoModal');
+    if (!el) return;
+    if (!progresoModalObj) progresoModalObj = new bootstrap.Modal(el);
+    const cnt = document.getElementById('progreso-modal-count');
+    if (cnt) cnt.textContent = conteoActual();
+    pintarMetaElegida();
+    cancelarResetProgreso();
+    progresoModalObj.show();
+};
+
+function pintarMetaElegida() {
+    const meta = metaActual();
+    document.querySelectorAll('.prog-meta-btn').forEach((b) => {
+        const activa = parseInt(b.dataset.meta, 10) === meta;
+        b.classList.toggle('prog-meta-activa', activa);
+    });
+}
+
+window.elegirMeta = function(n) {
+    if (currentDevotion === 'misericordia') {
+        userGoalMisericordia = n; nextAskMisericordia = n;
+        localStorage.setItem('misericordia_goal', n);
+        localStorage.setItem('misericordia_next_ask', n);
+    } else if (currentDevotion === 'rosario') {
+        userGoalRosario = n; nextAskRosario = n;
+        localStorage.setItem('rosario_goal', n);
+        localStorage.setItem('rosario_next_ask', n);
+    } else {
+        userGoalNino = n; nextAskNino = n;
+        localStorage.setItem('nino_goal', n);
+        localStorage.setItem('nino_next_ask', n);
+    }
+    updateProgressUI();
+    pintarMetaElegida();
+};
+
+window.resetearProgresoPaso1 = function() {
+    const p1 = document.getElementById('progreso-reset-paso1');
+    const p2 = document.getElementById('progreso-reset-paso2');
+    if (p2) p2.classList.add('d-none');
+    if (p1) p1.classList.remove('d-none');
+};
+
+window.resetearProgresoPaso2 = function() {
+    const p1 = document.getElementById('progreso-reset-paso1');
+    const p2 = document.getElementById('progreso-reset-paso2');
+    if (p1) p1.classList.add('d-none');
+    if (p2) p2.classList.remove('d-none');
+};
+
+window.cancelarResetProgreso = function() {
+    const p1 = document.getElementById('progreso-reset-paso1');
+    const p2 = document.getElementById('progreso-reset-paso2');
+    if (p1) p1.classList.add('d-none');
+    if (p2) p2.classList.add('d-none');
+};
+
+window.ejecutarResetDesdeModal = function() {
+    cancelarResetProgreso();
+    if (progresoModalObj) progresoModalObj.hide();
+    executeProgressReset();
+};
+
+// --- modal de entrada al catecismo ---
+window.mostrarEntradaCatecismo = function() {
+    const el = document.getElementById('entradaCatecismoModal');
+    if (!el) { if (typeof abrirCatecismo === 'function') abrirCatecismo(); return; }
+    if (!entradaCatModalObj) entradaCatModalObj = new bootstrap.Modal(el);
+    const msg = document.getElementById('entrada-catecismo-msg');
+    let hay = null;
+    try { hay = JSON.parse(localStorage.getItem('cat_marcador_v1')); } catch (e) {}
+    if (msg) {
+        msg.innerHTML = (hay && hay.num)
+            ? '¿Querés abrir el Catecismo?<br><strong>Tu lectura continuará exactamente en el numeral ' + hay.num + '</strong>, donde la dejaste por última vez.'
+            : '¿Querés abrir el Catecismo?<br>Comenzarás desde el índice de capítulos.';
+    }
+    entradaCatModalObj.show();
+};
+
+window.confirmarEntradaCatecismo = function() {
+    if (entradaCatModalObj) entradaCatModalObj.hide();
+    if (typeof abrirCatecismo === 'function') abrirCatecismo();
+};
+
+
+window.copiarSinpe = function(btn) {
+    const num = '50686227500';
+    const aviso = document.getElementById('sinpe-copiado');
+    const mostrar = () => { if (aviso) { aviso.style.visibility = 'visible'; setTimeout(() => { aviso.style.visibility = 'hidden'; }, 1800); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(num).then(mostrar).catch(() => mostrar());
+    } else { mostrar(); }
 };
 
 function handlePrev() {

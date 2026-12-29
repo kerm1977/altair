@@ -628,35 +628,22 @@ body:not([data-devocion]) .bead-wrapper.active::before {
 body.musica-activa .main-content { padding-bottom: 110px !important; }
 body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; }
 
-/* titulo del misterio del dia — sobre el escenario del rosario */
+/* titulo del misterio del dia — texto plano dentro de la lectura */
 #titulo-misterio-dia {
-    text-align: center;
-    margin: 2px auto 6px;
-    padding: 6px 18px 7px;
-    border-radius: 999px;
-    background: linear-gradient(160deg, rgba(184,144,60,.14), rgba(150,112,42,.1));
-    border: 1px solid rgba(184,144,60,.35);
-    box-shadow: 0 2px 10px rgba(0,0,0,.08);
+    font-family: 'Lora', serif;
     user-select: none;
-    max-width: 92%;
 }
 #titulo-misterio-dia .misterio-nombre {
     display: block;
-    font-family: 'Lora', serif;
     font-weight: 700;
-    font-size: 1rem;
-    color: #7a5c1e;
-    letter-spacing: .02em;
+    font-size: .95rem;
+    color: #96702a;
+    letter-spacing: .04em;
 }
 #titulo-misterio-dia .misterio-dias {
     display: block;
-    font-family: 'Lora', serif;
     font-size: .72rem;
     font-style: italic;
-    color: rgba(122,92,30,.75);
+    color: rgba(150,112,42,.7);
     margin-top: 1px;
-}
-@media (max-width: 480px) {
-    #titulo-misterio-dia { padding: 4px 14px 5px; }
-    #titulo-misterio-dia .misterio-nombre { font-size: .9rem; }
 }

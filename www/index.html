@@ -198,7 +198,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body pt-0">
-                    <div class="text-center mb-3"><img id="fullPrayerImg" src="img/medals/rosario.jpg" alt="" style="max-height:135px;max-width:70%;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18)"></div>
+                    <div class="text-center mb-3"><img id="fullPrayerImg" src="img/medals/rosario.jpg" alt="" style="max-height:135px;max-width:70%;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:zoom-in"></div>
                     <h5 class="modal-title prayer-title fw-bold text-dark w-100 text-center mb-4" id="fullPrayerTitle">Oración Completa</h5>
                     <div class="text-secondary" style="font-size: 1.15rem; white-space: pre-wrap; line-height: 1.6;" id="fullPrayerText">
                         <!-- Oración inyectada por JS -->
@@ -206,6 +206,12 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Visor de imagen en tamaño completo -->
+    <div id="visor-imagen" style="display:none;position:fixed;inset:0;z-index:20000;background:rgba(10,8,12,.92);align-items:center;justify-content:center;cursor:zoom-out">
+        <button id="visor-cerrar" aria-label="Cerrar" style="position:absolute;top:calc(env(safe-area-inset-top, 0px) + 14px);right:16px;z-index:2;width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.14);color:#fff;font-size:1.5rem;line-height:1;cursor:pointer;backdrop-filter:blur(6px)">&times;</button>
+        <img id="visor-img" src="" alt="" style="max-width:96vw;max-height:92vh;border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.6);object-fit:contain">
     </div>
 
     <!-- Modal de Ajustes / Menú Inicial -->

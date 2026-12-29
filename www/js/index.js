@@ -657,6 +657,21 @@ window.showCompletion = function() {
 if(btnNextFloat) btnNextFloat.addEventListener('click', handleNext);
 
 // abrir la lectura (librito azul o el modal de oracion completa) libera la flecha
+// visor de imagen completa — tocar la imagen de la lectura la abre grande
+(function() {
+    const imgLectura = document.getElementById('fullPrayerImg');
+    const visor = document.getElementById('visor-imagen');
+    const visorImg = document.getElementById('visor-img');
+    if (!imgLectura || !visor) return;
+    imgLectura.addEventListener('click', function() {
+        visorImg.src = imgLectura.src;
+        visor.style.display = 'flex';
+    });
+    visor.addEventListener('click', function() {
+        visor.style.display = 'none';
+    });
+})();
+
 const modalLectura = document.getElementById('fullPrayerModal');
 if (modalLectura) modalLectura.addEventListener('show.bs.modal', marcarLecturaHecha);
 if(btnPrevFloat) btnPrevFloat.addEventListener('click', handlePrev);

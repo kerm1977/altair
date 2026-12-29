@@ -620,6 +620,11 @@ window.mostrarEntradaCatecismo = function() {
     entradaCatModalObj.show();
 };
 
+// --- entrada a la biblia: abre directo — el lector reanuda solo en el marcador ---
+window.mostrarEntradaBiblia = function() {
+    if (typeof abrirBiblia === 'function') abrirBiblia();
+};
+
 window.confirmarEntradaCatecismo = function() {
     if (entradaCatModalObj) entradaCatModalObj.hide();
     if (typeof abrirCatecismo === 'function') abrirCatecismo();

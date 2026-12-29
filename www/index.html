@@ -104,6 +104,12 @@
     transform-origin: center;
 }
 </style>
+<style>
+@keyframes oracParpadeo{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(4px)}}
+.orac-flecha-baja{color:#96702a;font-size:1.4rem;animation:oracParpadeo 1.4s ease-in-out infinite;display:inline-block;text-shadow:0 0 6px rgba(150,112,42,.35)}
+#orac-mas-abajo{transition:opacity .3s}
+#orac-mas-abajo.oculto{opacity:0}
+</style>
 </head>
 <body>
 
@@ -484,11 +490,26 @@
 
                         <div class="accordion-item">
                             <h2 class="accordion-header">
-                                <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCredo">El Credo</button>
+                                <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCredo">Credo de los Apóstoles (el del Rosario)</button>
                             </h2>
                             <div id="collapseCredo" class="accordion-collapse collapse" data-bs-parent="#accordionPrayers">
                                 <div class="accordion-body text-secondary lh-lg">
-                                    Creo en Dios Padre, Todopoderoso, Creador del cielo y de la tierra. Y en Jesucristo, su único Hijo, Nuestro Señor, que fue concebido por obra y gracia del Espíritu Santo, nació de Santa María Virgen, padeció bajo el poder de Poncio Pilato, fue crucificado, muerto y sepultado, descendió a los infiernos, al tercer día resucitó entre los muertos, subió a los cielos y está sentado a la derecha de Dios Padre, Todopoderoso. Desde allí vendrá a juzgar a vivos y a muertos. Creo en el Espíritu Santo, la Santa Iglesia Católica, la comunión de los santos, el perdón de los pecados, la resurrection de la carne y la vida perdurable. Amén.
+                                    <p>Creo en Dios, Padre Todopoderoso, Creador del cielo y de la tierra. Creo en Jesucristo, su único Hijo, Nuestro Señor, que fue concebido por obra y gracia del Espíritu Santo, nació de Santa María Virgen, padeció bajo el poder de Poncio Pilato, fue crucificado, muerto y sepultado, descendió a los infiernos, al tercer día resucitó de entre los muertos, subió a los cielos y está sentado a la derecha de Dios, Padre Todopoderoso. Desde allí ha de venir a juzgar a vivos y muertos.</p>
+                                    <p>Creo en el Espíritu Santo, la santa Iglesia católica, la comunión de los santos, el perdón de los pecados, la resurrección de la carne y la vida eterna. Amén.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCredoNiceno">Credo Niceno (el de la Misa)</button>
+                            </h2>
+                            <div id="collapseCredoNiceno" class="accordion-collapse collapse" data-bs-parent="#accordionPrayers">
+                                <div class="accordion-body text-secondary lh-lg">
+                                    <p class="small text-muted fst-italic mb-2">Símbolo Niceno-Constantinopolitano — el que se proclama en la Misa los domingos y solemnidades.</p>
+                                    <p>Creo en un solo Dios, Padre todopoderoso, Creador del cielo y de la tierra, de todo lo visible y lo invisible.</p>
+                                    <p>Creo en un solo Señor, Jesucristo, Hijo único de Dios, nacido del Padre antes de todos los siglos: Dios de Dios, Luz de Luz, Dios verdadero de Dios verdadero, engendrado, no creado, de la misma naturaleza del Padre, por quien todo fue hecho; que por nosotros, los hombres, y por nuestra salvación bajó del cielo, y por obra del Espíritu Santo se encarnó de María, la Virgen, y se hizo hombre; y por nuestra causa fue crucificado en tiempos de Poncio Pilato; padeció y fue sepultado, y resucitó al tercer día, según las Escrituras, y subió al cielo, y está sentado a la derecha del Padre; y de nuevo vendrá con gloria para juzgar a vivos y muertos, y su reino no tendrá fin.</p>
+                                    <p>Creo en el Espíritu Santo, Señor y dador de vida, que procede del Padre y del Hijo, con el Padre y el Hijo recibe una misma adoración y gloria, y que habló por los profetas. Creo en la Iglesia, que es una, santa, católica y apostólica. Confieso que hay un solo bautismo para el perdón de los pecados. Espero la resurrección de los muertos y la vida del mundo futuro. Amén.</p>
                                 </div>
                             </div>
                         </div>
@@ -573,6 +594,9 @@
                             </div>
                         </div>
                     </div>
+                </div>
+                <div id="orac-mas-abajo" class="text-center pb-2" style="pointer-events:none;position:sticky;bottom:0;z-index:5">
+                    <i class="bi bi-chevron-double-down orac-flecha-baja"></i>
                 </div>
                 <div class="px-3 pb-2">
                         <button class="btn btn-outline-danger btn-custom w-100 py-2 shadow-sm" onclick="misOraciones.abrir()">
@@ -1128,5 +1152,18 @@ document.addEventListener('click', function (e) {
 })();
 </script>
 <script src="js/mensajes_pc.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    var cuerpo = document.querySelector('#prayersModal .modal-body');
+    var flecha = document.getElementById('orac-mas-abajo');
+    if (!cuerpo || !flecha) return;
+    function revisarScroll(){
+        var faltan = cuerpo.scrollHeight - cuerpo.scrollTop - cuerpo.clientHeight;
+        flecha.classList.toggle('oculto', faltan < 40);
+    }
+    cuerpo.addEventListener('scroll', revisarScroll);
+    document.getElementById('prayersModal').addEventListener('shown.bs.modal', function(){ setTimeout(revisarScroll, 150); });
+});
+</script>
 </body>
 </html>

@@ -519,10 +519,13 @@ h1, h2, h3, .prayer-title {
 }
 /* pildora-compacta: inicio mas pequena y discreta — especificidad doble vence a bootstrap */
 .step-indicator-fixed.step-indicator-fixed {
-    padding: 5px 15px !important;
-    font-size: 0.82rem !important;
-    top: 6px !important;
+    padding: 3px 10px !important;
+    font-size: 0.72rem !important;
+    top: 4px !important;
 }
+/* pildora chiquita — no se monta sobre el escenario */
+.step-indicator-fixed .bi-bookmark-fill { font-size: .72rem !important; }
+#icono-musica { width: 22px !important; height: 22px !important; font-size: .72rem !important; }
 
 /* halo por devocion — misericordia conserva el original azul/rosado/dorado */
 body[data-devocion="rosario"] .bead-wrapper.active::before {

@@ -7,15 +7,15 @@ este repositorio es público y las claves en texto plano aquí serían robables.
 Cuando Kenneth pida "la clave del almacén de firma" o "la clave maestra de respaldo",
 se recuperan de estos lugares, en este orden:
 
-1. **Bóveda de secretos de la organización en Devin** (la fuente de verdad):
-   - `ALTAIR_CLAVE_ALMACEN` — clave del almacén de firma y de la llave (son la misma)
-   - `ALTAIR_CLAVE_MAESTRA_RESPALDO` — clave que descifra `android/firma_tienda_backup.enc`
-   Cualquier sesión de Devin de esta organización puede leerlas y entregarlas.
+1. **El papel** — Kenneth las anotó en papel cuando Devin las entregó por el chat el 2026-12-29.
+   Esta es la fuente de verdad.
 
-2. **El papel** — Kenneth las anotó en papel cuando fueron entregadas el 2026-12-29.
-
-3. **La PC** — el archivo `android/firma_tienda.properties` (gitignorado, nunca se sube)
+2. **La PC** — el archivo `android\firma_tienda.properties` (gitignorado, nunca se sube)
    dentro de la carpeta de compilación `Documents\appfactory\tienda_build`, una vez configurado.
+   Contiene las dos claves en texto plano — por eso jamás sale de esa máquina.
+
+3. **El respaldo cifrado + la clave maestra del papel** — con esas dos piezas se reconstruye todo,
+   incluso si la PC entera se pierde.
 
 ## Piezas del sistema de firma
 

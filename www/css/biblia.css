@@ -362,3 +362,22 @@
 #bib-cerrar-modal #bib-cerrar-si {
   background: linear-gradient(135deg, rgba(146,20,20,.95) 0%, rgba(62,88,158,.92) 100%) !important;
 }
+
+/* navegador flotante capitulo/versiculo — a la derecha del boton hamburguesa */
+#bib-navcap {
+  position: fixed; top: 12px; left: 66px; z-index: 30;
+  display: flex; gap: 6px; align-items: center;
+  padding: 4px 6px; border-radius: 999px;
+  background: rgba(128,128,128,.14);
+  border: 1px solid rgba(120,120,120,.35);
+  backdrop-filter: blur(6px);
+}
+#bib-navcap.oculto { display: none; }
+#bib-navcap select {
+  appearance: none; -webkit-appearance: none;
+  border: none; background: transparent; color: inherit;
+  font-family: 'Lora', serif; font-size: .88rem; font-weight: 600;
+  padding: 6px 4px; max-width: 96px; cursor: pointer; outline: none;
+}
+#bib-navcap select option { color: #333; }
+.tema-noche #bib-navcap select option { color: #eee; background: #1c1f24; }

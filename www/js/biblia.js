@@ -99,6 +99,10 @@
       '  <button data-acc="cerrar">✕ Cerrar biblia</button>' +
       '  <div style="text-align:center;font-size:.68rem;opacity:.5;padding:.3rem 0 0">versión v8 · 02:44</div>' +
       '</div>' +
+      '<div id="bib-navcap" class="oculto">' +
+      '<select id="bib-sel-cap" title="Elegir capítulo"></select>' +
+      '<select id="bib-sel-ver" title="Elegir versículo"></select>' +
+      '</div>' +
       '<span id="bib-titulo" style="display:none"></span>' +
       '<div class="bib-cuerpo" id="bib-cuerpo" lang="es"></div>' +
       '<div id="bib-indice" class="oculto"></div>' +
@@ -332,6 +336,7 @@ else if (acc === 'cerrar') confirmarCerrar();
   }
 
   function mostrarIndice() {
+    ocultarNavcap();
     const ind = $('#bib-indice');
     $('#bib-busqueda').classList.remove('visible');
     let html = '';
@@ -543,6 +548,7 @@ else if (acc === 'cerrar') confirmarCerrar();
       paginasCache = paginar(capV.bloques);
       const idx = delta > 0 ? 0 : paginasCache.length - 1;
       $('#bib-titulo').textContent = tituloCorto(vecino).slice(0, 60);
+      poblarNavcap(vecino);
       renderHoja(idx);
     });
   }
@@ -596,10 +602,11 @@ else if (acc === 'cerrar') confirmarCerrar();
       $('#lector-biblia').appendChild(ind);
     }
     // contexto: numero de parte segun el orden del indice
-    const numParte = ordenClaves().indexOf(clave) + 1;
     ind.innerHTML = 'Hoja ' + (idx + 1) + ' de ' + paginasCache.length +
-      '<span class="hoja-contexto">Parte ' + numParte + '</span>';
+      '<span class="hoja-contexto">' + tituloCorto(clave).slice(0, 30) + '</span>';
     ind.style.display = paginasCache.length > 1 ? '' : 'none';
+    const primerVerso = paginasCache[idx].find((b) => b.t === 'n');
+    if (primerVerso) sincronizarNavcap(clave, primerVerso.num);
   }
 
   async function renderCapitulo(clave, scrollANum) {
@@ -607,10 +614,12 @@ else if (acc === 'cerrar') confirmarCerrar();
     const cap = await cargarCapitulo(clave);
     if (capActual !== clave) return;  // el usuario salto a otro mientras cargaba
     paginasCache = paginar(cap.bloques);
+    poblarNavcap(clave);
     paginaActual = scrollANum ? hojaDeVersiculo(scrollANum) : 0;
     renderHoja(paginaActual);
     $('#bib-titulo').textContent = tituloCorto(clave).slice(0, 60);
     if (scrollANum) {
+      sincronizarNavcap(clave, scrollANum);
       setTimeout(() => {
         const dest = document.getElementById('num-' + scrollANum);
         if (!dest) return;
@@ -1092,6 +1101,86 @@ else if (acc === 'cerrar') confirmarCerrar();
       if (p.anclado) refrescarAncla();
     } catch (e) {}
   });
+
+  /* mapa de capitulos: versiculo visible -> ordinal unico del libro */
+  function mapaCaps(clave) {
+    const cap = capCargado(clave);
+    const mapa = {};
+    const orden = [];
+    if (!cap) return { mapa, orden };
+    for (const b of cap.bloques) {
+      if (b.t !== 'n') continue;
+      const c = String(b.cap);
+      if (!mapa[c]) { mapa[c] = { inicio: b.num, versos: {} }; orden.push(c); }
+      mapa[c].versos[b.v] = b.num;
+    }
+    return { mapa, orden };
+  }
+
+  /* dropdowns flotantes capitulo/versiculo — se pueblan una vez por libro
+     y se sincronizan con la posicion real sin pisar la eleccion del usuario */
+  function llenarVersosDe(clave, cap) {
+    const { mapa } = mapaCaps(clave);
+    const selVer = $('#bib-sel-ver');
+    if (!mapa[cap] || !selVer) return;
+    const total = Object.keys(mapa[cap].versos).length;
+    selVer.innerHTML = Array.from({ length: total }, (_, i) => '<option value="' + (i + 1) + '">Vers. ' + (i + 1) + '</option>').join('');
+  }
+
+  function poblarNavcap(clave) {
+    const nav = $('#bib-navcap');
+    if (!nav) return;
+    const { orden } = mapaCaps(clave);
+    if (!orden.length) { nav.classList.add('oculto'); return; }
+    nav.classList.remove('oculto');
+    const selCap = $('#bib-sel-cap');
+    if (nav.dataset.libro !== clave) {
+      nav.dataset.libro = clave;
+      selCap.innerHTML = orden.map((c) => '<option value="' + c + '">Cap. ' + c + '</option>').join('');
+      llenarVersosDe(clave, orden[0]);
+      selCap.onchange = () => {
+        llenarVersosDe(clave, selCap.value);
+        saltarAVersiculo(clave, selCap.value, 1);
+      };
+      $('#bib-sel-ver').onchange = () => {
+        saltarAVersiculo(clave, selCap.value, parseInt($('#bib-sel-ver').value, 10));
+      };
+    }
+  }
+
+  /* refleja en los dropdowns la posicion real — ordinal -> cap/ver */
+  function sincronizarNavcap(clave, ordinal) {
+    const nav = $('#bib-navcap');
+    if (!nav || nav.classList.contains('oculto')) return;
+    const { mapa } = mapaCaps(clave);
+    for (const c of Object.keys(mapa)) {
+      for (const v of Object.keys(mapa[c].versos)) {
+        if (mapa[c].versos[v] === ordinal) {
+          const selCap = $('#bib-sel-cap');
+          const selVer = $('#bib-sel-ver');
+          if (selCap.value !== c) {
+            selCap.value = c;
+            llenarVersosDe(clave, c);
+          }
+          selVer.value = v;
+          return;
+        }
+      }
+    }
+  }
+
+  function saltarAVersiculo(clave, cap, ver) {
+    const { mapa } = mapaCaps(clave);
+    const m = mapa[String(cap)];
+    if (!m) return;
+    const ordinal = m.versos[ver] || m.inicio;
+    renderCapitulo(clave, ordinal);
+  }
+
+  function ocultarNavcap() {
+    const nav = $('#bib-navcap');
+    if (nav) nav.classList.add('oculto');
+  }
 
   window.abrirBiblia = abrir;
 })();

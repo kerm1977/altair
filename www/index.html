@@ -81,6 +81,20 @@
             }
         }
     </style>
+<style>
+@keyframes latidoCorazon {
+    0%, 100% { transform: scale(1); }
+    14% { transform: scale(1.35); }
+    28% { transform: scale(1); }
+    42% { transform: scale(1.3); }
+    70% { transform: scale(1); }
+}
+.corazon-latido {
+    display: inline-block; color: #e03131; font-size: 1rem;
+    animation: latidoCorazon 1.4s ease-in-out infinite;
+    transform-origin: center;
+}
+</style>
 </head>
 <body>
 
@@ -308,6 +322,9 @@
                     <button type="button" class="btn btn-light text-secondary btn-custom w-100 py-2" data-bs-dismiss="modal" onclick="resetDecenario()">
                         <i class="bi bi-arrow-clockwise"></i> Reiniciar desde cero
                     </button>
+                    <div class="text-center mt-3" style="font-size:.82rem;color:#8a8a8a;letter-spacing:.02em">
+                        Hecho con <span class="corazon-latido">❤</span> por la tribu de los libres
+                    </div>
                 </div>
             </div>
         </div>

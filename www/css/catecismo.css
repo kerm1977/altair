@@ -36,7 +36,7 @@
 }
 .cat-cuerpo h4, .cat-cuerpo h5 {
   font-family: 'Playfair Display', serif;
-  font-weight: 700; text-align: center;
+  font-weight: 700; font-style: italic; text-align: center;
   letter-spacing: .02em;
   margin: 1.5rem auto .7rem; line-height: 1.35;
 }

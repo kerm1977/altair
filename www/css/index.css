@@ -182,10 +182,21 @@ h1, h2, h3, .prayer-title {
 #rosary-container {
     position: relative;
     width: 100%;
-    max-width: 320px;
+    max-width: min(320px, calc(100vw - 96px));
     aspect-ratio: 3 / 4.2; 
     margin: 0 auto;
     filter: drop-shadow(0 15px 15px rgba(0,0,0,0.1));
+}
+
+/* pantallas medianas y grandes: el escenario crece y respira — nada de miniatura */
+@media (min-width: 600px) {
+    #rosary-container { max-width: 400px; }
+}
+@media (min-width: 992px) {
+    #rosary-container { max-width: 460px; }
+}
+@media (min-width: 1400px) {
+    #rosary-container { max-width: 520px; }
 }
 
 #rosary-container svg {
@@ -495,7 +506,7 @@ h1, h2, h3, .prayer-title {
     }
 
     #rosary-container {
-        max-width: 380px;
+        max-width: min(380px, calc(100vw - 96px));
         width: 100%;
         margin-bottom: 0;
     }

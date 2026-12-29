@@ -45,7 +45,6 @@ window.getMisteriosHoy = function() {
 
 window.generarPasosRosario = function() {
     let steps = [];
-    const btnLeerHTML = '<br><br><span class="text-primary fw-bold" style="font-size: 1.1rem; cursor: pointer; text-decoration: underline;" data-bs-toggle="modal" data-bs-target="#fullPrayerModal">Leer <i class="bi bi-book-half text-dark"></i></span>';
 
     const selectorVal = document.getElementById('mysterySelector') ? document.getElementById('mysterySelector').value : 'auto';
     let misteriosActuales;
@@ -67,7 +66,7 @@ window.generarPasosRosario = function() {
         
         steps.push({ 
             physicalId: 4, loopId: paso, title: `Misterio ${paso}: ${misteriosActuales.title}`, badge: `Misterio ${paso} de 5`, 
-            text: `Meditamos:\n${misterioObj.titulo}.${btnLeerHTML}`, 
+            text: `Meditamos:\n${misterioObj.titulo}.`, 
             fullText: `${misterioObj.lectura}\n\nOremos:\n${FULL_PADRE_NUESTRO}` 
         });
         for (let ave = 1; ave <= 10; ave++) {

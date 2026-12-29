@@ -265,7 +265,7 @@ else if (acc === 'cerrar') confirmarCerrar();
         '  <div style="font-size:.85rem;color:#777;margin-bottom:.9rem;line-height:1.45">Tu marcador queda guardado — la próxima vez continuarás exactamente donde vas.</div>' +
         '  <div class="botones" style="justify-content:center">' +
         '    <button class="cancelar" id="cat-cerrar-no">Seguir leyendo</button>' +
-        '    <button class="guardar" id="cat-cerrar-si" style="background:#6f42c1">Sí, cerrar</button>' +
+        '    <button class="guardar" id="cat-cerrar-si" >Sí, cerrar</button>' +
         '  </div>' +
         '</div>';
       document.body.appendChild(mc);

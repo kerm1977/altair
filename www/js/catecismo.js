@@ -175,8 +175,50 @@
       else if (acc === 'anclar') toggleAncla();
 else if (acc === 'cerrar') confirmarCerrar();
     });
-    // paso de hoja: deslizar o tocar los bordes (sin romper la seleccion de texto)
     const cuerpoNav = el;  // los gestos cubren todo el catecismo, no solo el texto
+
+    // long-press (1 segundo) sobre una palabra propone dejar la lectura ahi
+    function resolverObjetivo(elem) {
+      const pTexto = elem && elem.closest ? elem.closest('.cat-num, .cat-cuerpo p') : null;
+      if (!pTexto) return null;
+      if (pTexto.classList.contains('cat-num')) return pTexto;
+      const todos = [...document.querySelectorAll('#cat-cuerpo .cat-num')];
+      let anterior = null;
+      for (const cand of todos) {
+        if (cand.compareDocumentPosition(pTexto) & Node.DOCUMENT_POSITION_FOLLOWING) anterior = cand;
+        else break;
+      }
+      return anterior || todos[0] || null;
+    }
+    let lpTimer = null, lpX = 0, lpY = 0, lpTarget = null;
+    function lpIniciar(x, y, target) {
+      lpCancelar();
+      lpX = x; lpY = y; lpTarget = target;
+      lpTimer = setTimeout(() => {
+        lpTimer = null;
+        if (window.getSelection().toString()) return;   // estaba seleccionando
+        const obj = resolverObjetivo(lpTarget);
+        if (obj) proponerMarcador(obj.dataset.cap, parseInt(obj.dataset.num, 10), lpX, lpY);
+      }, 1000);
+    }
+    function lpCancelar() {
+      if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+    }
+    function lpMovio(x, y) {
+      if (lpTimer && (Math.abs(x - lpX) > 12 || Math.abs(y - lpY) > 12)) lpCancelar();
+    }
+    cuerpoNav.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) lpIniciar(e.touches[0].clientX, e.touches[0].clientY, e.target);
+    }, { passive: true });
+    cuerpoNav.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1) lpMovio(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    cuerpoNav.addEventListener('touchend', lpCancelar, { passive: true });
+    cuerpoNav.addEventListener('mousedown', (e) => lpIniciar(e.clientX, e.clientY, e.target));
+    cuerpoNav.addEventListener('mousemove', (e) => lpMovio(e.clientX, e.clientY));
+    cuerpoNav.addEventListener('mouseup', lpCancelar);
+
+    // paso de hoja: deslizar o tocar los bordes (sin romper la seleccion de texto)
     let toqueX = null, toqueY = null;
     cuerpoNav.addEventListener('touchstart', (e) => {
       if (e.touches.length === 1) { toqueX = e.touches[0].clientX; toqueY = e.touches[0].clientY; }
@@ -191,27 +233,6 @@ else if (acc === 'cerrar') confirmarCerrar();
       }
     }, { passive: true });
     cuerpoNav.addEventListener('click', (e) => {
-      // tocar cualquier texto propone dejar la lectura ahi — numeral exacto
-      // o el mas cercano si se toco un parrafo comun (prologo, constitucion...)
-      const pTexto = e.target.closest('.cat-num, .cat-cuerpo p');
-      if (pTexto && !window.getSelection().toString() && !e.target.closest('.nro,.nota-ind')) {
-        let objetivo = pTexto.classList.contains('cat-num') ? pTexto : null;
-        if (!objetivo) {
-          // buscar el numeral anterior mas cercano en la hoja; si no hay, el siguiente
-          const todos = [...document.querySelectorAll('#cat-cuerpo .cat-num')];
-          const posicion = pTexto.compareDocumentPosition.bind(pTexto);
-          let anterior = null;
-          for (const cand of todos) {
-            if (cand.compareDocumentPosition(pTexto) & Node.DOCUMENT_POSITION_FOLLOWING) anterior = cand;
-            else break;
-          }
-          objetivo = anterior || todos[0] || null;
-        }
-        if (objetivo) {
-          proponerMarcador(objetivo.dataset.cap, parseInt(objetivo.dataset.num, 10), e.clientX, e.clientY);
-          return;
-        }
-      }
       if (window.getSelection().toString()) return;           // hay seleccion — no es paso de hoja
       if (e.target.closest('.nro,.nota-ind,a,button,#cat-menu,#cat-formatos,#cat-menu-btn,#cat-indice,#cat-busqueda,input,textarea,select')) return; // toco un control
       if (!$('#cat-indice').classList.contains('oculto') || $('#cat-busqueda').classList.contains('visible')) return; // navegando paneles

@@ -4,14 +4,12 @@
 # Si lo hay: descarga el zip, lo extrae y copia www/ a la matriz. El watcher OTA
 # de la matriz hace el resto (re-estampa y empaqueta) y el telefono se actualiza solo.
 # Una vez instalado NO se necesita la conexion de Devin para desplegar — jamas.
-import json
 import os
 import shutil
 import socket
 import tempfile
 import time
-import urllib.request
-import zipfile
+import subprocess
 
 REPO = "kerm1977/altair"
 RAMA = "main"
@@ -38,10 +36,12 @@ def anotar(msg):
 
 
 def sha_remoto():
-    url = "https://api.github.com/repos/%s/commits/%s" % (REPO, RAMA)
-    req = urllib.request.Request(url, headers={"User-Agent": "autodeploy"})
-    with urllib.request.urlopen(req, timeout=15) as r:
-        return json.loads(r.read().decode("utf-8"))["sha"]
+    r = subprocess.run(
+        ["git", "ls-remote", "https://github.com/" + REPO, RAMA],
+        capture_output=True, timeout=30)
+    if r.returncode != 0:
+        return ""
+    return r.stdout.decode("utf-8", "replace").split()[0] if r.stdout.strip() else ""
 
 
 def sha_local():
@@ -55,14 +55,15 @@ def sha_local():
 def descargar_y_desplegar(sha):
     tmp = tempfile.mkdtemp(prefix="autodep_")
     try:
-        zip_path = os.path.join(tmp, "repo.zip")
-        url = "https://github.com/%s/archive/refs/heads/%s.zip" % (REPO, RAMA)
-        req = urllib.request.Request(url, headers={"User-Agent": "autodeploy"})
-        with urllib.request.urlopen(req, timeout=120) as r, open(zip_path, "wb") as f:
-            shutil.copyfileobj(r, f)
-        with zipfile.ZipFile(zip_path) as z:
-            z.extractall(tmp)
-        raiz = os.path.join(tmp, "altair-" + RAMA, "www")
+        # git es el unico transporte confiable en esta red — codeload esta bloqueado
+        r = subprocess.run(
+            ["git", "clone", "--depth", "1", "-q",
+             "https://github.com/" + REPO, os.path.join(tmp, "src")],
+            capture_output=True, timeout=300)
+        if r.returncode != 0:
+            anotar("ERROR git clone: " + r.stderr.decode("utf-8", "replace")[:100])
+            return False
+        raiz = os.path.join(tmp, "src", "www")
         if not os.path.isdir(raiz):
             anotar("ERROR: el zip no trae www/")
             return False
@@ -100,7 +101,7 @@ def principal():
     while True:
         try:
             # sin internet no hay nada que hacer — reintenta en el proximo ciclo
-            socket.create_connection(("api.github.com", 443), timeout=8).close()
+            socket.create_connection(("github.com", 443), timeout=8).close()
             sha = sha_remoto()
             if sha and sha != sha_local():
                 descargar_y_desplegar(sha)

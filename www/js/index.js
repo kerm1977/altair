@@ -267,6 +267,20 @@ window.changeDevotion = function() {
 window.currentStepPublic = currentStepIndex;
 window.logicalStepsCount = logicalSteps.length;
 
+// candado de lectura: si el paso tiene oracion larga (librito azul), la flecha
+// de pasar queda bloqueada hasta que la persona abra la lectura — nadie se
+// brinca la oracion final sin leerla
+let lecturaPendiente = false;
+
+function marcarLecturaHecha() {
+    if (!lecturaPendiente) return;
+    lecturaPendiente = false;
+    if (btnNextFloat) {
+        btnNextFloat.classList.remove('candado-lectura');
+        btnNextFloat.style.opacity = '1';
+    }
+}
+
 function updateUI() {
     if (!prayerCardContent || !logicalSteps.length) return;
 
@@ -288,8 +302,19 @@ function updateUI() {
             if(btnSidebarRead) btnSidebarRead.classList.remove('prayer-btn-hidden', 'd-none');
             if(fullPrayerTitle) fullPrayerTitle.textContent = step.title;
             if(fullPrayerText) fullPrayerText.innerHTML = step.fullText.replace(/\n/g, '<br>'); 
+            // candado: hay lectura obligatoria en este paso
+            lecturaPendiente = true;
+            if (btnNextFloat) {
+                btnNextFloat.classList.add('candado-lectura');
+                btnNextFloat.style.opacity = '.45';
+            }
         } else {
             if(btnSidebarRead) btnSidebarRead.classList.add('prayer-btn-hidden', 'd-none');
+            lecturaPendiente = false;
+            if (btnNextFloat) {
+                btnNextFloat.classList.remove('candado-lectura');
+                btnNextFloat.style.opacity = '1';
+            }
         }
         
         if (badgeIcon) {
@@ -376,6 +401,14 @@ function handlePhysicalClick(pId) {
 window.handlePhysicalClick = handlePhysicalClick; // Exponer para dibujo_decenario.js
 
 function handleNext() {
+    if (lecturaPendiente) {
+        // no avanza: primero hay que abrir la lectura — destello en el librito azul
+        if (btnSidebarRead && !btnSidebarRead.classList.contains('guia-orden')) {
+            btnSidebarRead.classList.add('guia-orden');
+            setTimeout(() => btnSidebarRead.classList.remove('guia-orden'), 900);
+        }
+        return;
+    }
     if (currentStepIndex < logicalSteps.length - 1) {
         currentStepIndex++;
         updateUI();
@@ -607,6 +640,10 @@ window.showCompletion = function() {
 };
 
 if(btnNextFloat) btnNextFloat.addEventListener('click', handleNext);
+
+// abrir la lectura (librito azul o el modal de oracion completa) libera la flecha
+const modalLectura = document.getElementById('fullPrayerModal');
+if (modalLectura) modalLectura.addEventListener('show.bs.modal', marcarLecturaHecha);
 if(btnPrevFloat) btnPrevFloat.addEventListener('click', handlePrev);
 
 window.addEventListener('resize', () => {

@@ -602,12 +602,23 @@ else if (acc === 'cerrar') confirmarCerrar();
     const sel = window.getSelection();
     const paleta = $('#cat-paleta');
     if (!sel || sel.isCollapsed || !sel.rangeCount) return;
-    const r = sel.getRangeAt(0);
+    let r = sel.getRangeAt(0);
     const cont = r.commonAncestorContainer;
     const nodo = cont.nodeType === 3 ? cont.parentNode : cont;
-    const p = nodo.closest ? nodo.closest('.cat-num') : null;
-    if (!p || !$('#lector-catecismo').contains(p) || !$('#lector-catecismo').contains(nodo)) return;
-    if (!p.contains(r.startContainer) || !p.contains(r.endContainer)) return;
+    // anclar al numeral donde EMPIEZA la seleccion — aunque cruce a otros numerales
+    const inicioNodo = r.startContainer.nodeType === 3 ? r.startContainer.parentNode : r.startContainer;
+    const p = (inicioNodo.closest ? inicioNodo.closest('.cat-num') : null) || (nodo.closest ? nodo.closest('.cat-num') : null);
+    if (!p || !$('#lector-catecismo').contains(p)) return;
+    if (!p.contains(r.startContainer)) return;
+    // si la seleccion se sale del numeral, recortar el rango al final de este — la marca aplica dentro
+    if (!p.contains(r.endContainer)) {
+      try {
+        const recorte = r.cloneRange();
+        const textoNodo = p.querySelector('.texto') || p;
+        recorte.setEndAfter(textoNodo.lastChild || textoNodo);
+        r = recorte;
+      } catch (e) {}
+    }
     paletaSel = { cap: p.dataset.cap, num: parseInt(p.dataset.num, 10), range: r.cloneRange(), texto: sel.toString().trim() };
     const rect = r.getBoundingClientRect();
     paleta.style.left = Math.max(8, Math.min(window.innerWidth - 190, rect.left + rect.width / 2 - 90)) + 'px';

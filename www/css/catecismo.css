@@ -308,14 +308,14 @@
 .fmt-num { opacity: .55; font-size: .85em; font-weight: 400; }
 
 /* tirita roja del marcador de lectura — corona la hoja */
-.cat-tirita {
-  margin: -1rem -.9rem 1rem;
-  padding: .55rem 1rem .5rem;
-  background: linear-gradient(135deg, #c92a2a, #e03131);
-  color: #fff; font-weight: 700; font-size: .85rem;
-  text-align: center; letter-spacing: .02em;
-  box-shadow: 0 3px 10px rgba(201,42,42,.35);
+/* lengueta de libro discreta en la orilla superior derecha */
+.cat-lengueta {
   position: sticky; top: -1rem; z-index: 4;
+  float: right; margin: -1rem -.9rem .2rem 0;
+  width: 22px; height: 44px;
+  background: linear-gradient(180deg, #a11212, #c92a2a);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  box-shadow: 2px 2px 6px rgba(0,0,0,.25);
 }
 .cat-num-marcado {
   border-left: 4px solid #e03131;
@@ -353,4 +353,12 @@
   background: linear-gradient(135deg, rgba(198,40,40,.92) 0%, rgba(106,137,204,.88) 100%) !important;
   color: #fff !important;
   text-shadow: 0 1px 2px rgba(0,0,0,.25);
+}
+
+#cat-hoja-ind { font-size: .95rem; padding: .4rem 1.05rem; }
+#cat-hoja-ind .hoja-contexto { font-size: .78rem; }
+
+/* degradado del boton cerrar un poco mas oscuro */
+#cat-cerrar-modal #cat-cerrar-si {
+  background: linear-gradient(135deg, rgba(146,20,20,.95) 0%, rgba(62,88,158,.92) 100%) !important;
 }

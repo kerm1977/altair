@@ -540,7 +540,7 @@ else if (acc === 'cerrar') confirmarCerrar();
     // tirita roja: esta hoja tiene el marcador de lectura
     const marcHoja = leerMarcador();
     if (marcHoja && marcHoja.cap === clave && paginasCache[idx].some((b) => b.t === 'n' && b.num === marcHoja.num)) {
-      html = '<div class="cat-tirita" title="Aquí dejaste la lectura"><span>🔖 Aquí dejaste la lectura — numeral ' + marcHoja.num + '</span></div>' + html;
+      html = '<div class="cat-lengueta" title="Aquí dejaste la lectura — numeral ' + marcHoja.num + '"></div>' + html;
     }
     const cuerpo = $('#cat-cuerpo');
     cuerpo.innerHTML = html;
@@ -558,18 +558,10 @@ else if (acc === 'cerrar') confirmarCerrar();
       ind.id = 'cat-hoja-ind';
       $('#lector-catecismo').appendChild(ind);
     }
-    // contexto: que parte y seccion es esta hoja
-    const estH = estructuraDe(clave);
-    let contexto = '';
-    if (NOMBRES_DOC[clave]) contexto = NOMBRES_DOC[clave];
-    else {
-      const parteM = (estH.parte || '').match(/^(PRIMERA|SEGUNDA|TERCERA|CUARTA)/i);
-      if (parteM) contexto = parteM[1].charAt(0) + parteM[1].slice(1).toLowerCase() + ' parte';
-      const secM = (estH.seccion || '').match(/^(PRIMERA|SEGUNDA)/i);
-      if (secM) contexto += (contexto ? ' · ' : '') + secM[1].charAt(0) + secM[1].slice(1).toLowerCase() + ' sección';
-    }
+    // contexto: numero de parte segun el orden del indice
+    const numParte = ordenClaves().indexOf(clave) + 1;
     ind.innerHTML = 'Hoja ' + (idx + 1) + ' de ' + paginasCache.length +
-      (contexto ? '<span class="hoja-contexto">' + contexto + '</span>' : '');
+      '<span class="hoja-contexto">Parte ' + numParte + '</span>';
     ind.style.display = paginasCache.length > 1 ? '' : 'none';
   }
 

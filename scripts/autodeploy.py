@@ -85,6 +85,16 @@ def descargar_y_desplegar(sha):
                         os.remove(os.path.join(carpeta, a))
                     except Exception:
                         pass
+        # re-estampar el sello OTA con la hora del despliegue — el telefono
+        # compara este ts y sin sello fresco jamas ve la actualizacion
+        import datetime
+        sello_js = os.path.join(DESTINO, "js", "ota_stamp.js")
+        try:
+            with open(sello_js, "w", encoding="utf-8") as f:
+                f.write("// sello OTA\nwindow.AF_OTA = { ts: '%s' };\n" %
+                        datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        except Exception as e:
+            anotar("aviso: no pude re-estampar: " + str(e)[:80])
         with open(SELLO, "w", encoding="utf-8") as f:
             f.write(sha)
         anotar("desplegado commit " + sha[:8] + " en la matriz")

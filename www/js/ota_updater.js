@@ -20,6 +20,31 @@ function otaUpdater() {
         window.Capacitor.Plugins.CapacitorUpdater;
 }
 
+// ---- canal remoto: GitHub releases — cualquier dispositivo, cualquier red ----
+const REMOTO_STAMP = 'https://github.com/kerm1977/altair/releases/download/ota/stamp.json';
+const REMOTO_BUNDLE = 'https://github.com/kerm1977/altair/releases/download/ota/bundle.zip';
+
+async function consultarSelloRemoto() {
+    const H = window.Capacitor && window.Capacitor.Plugins &&
+        window.Capacitor.Plugins.CapacitorHttp;
+    try {
+        if (H && H.get) {
+            const r = await H.get({ url: REMOTO_STAMP, connectTimeout: 7000, readTimeout: 7000 });
+            let d = r && r.data;
+            if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { d = null; } }
+            return d;
+        }
+        const ctrl = new AbortController();
+        const to = setTimeout(() => ctrl.abort(), 7000);
+        const r = await fetch(REMOTO_STAMP, { signal: ctrl.signal, cache: 'no-store' });
+        clearTimeout(to);
+        if (!r.ok) return null;
+        return await r.json();
+    } catch (e) {
+        return null;
+    }
+}
+
 // Consulta el sello del PC: el mismo /stamp.json que vigila ota.js
 async function consultarSelloPC() {
     const url = otaUrlGuardada();
@@ -83,19 +108,19 @@ async function verificarActualizacionesOTA() {
             return;
         }
 
-        // 3. El canal matriz necesita la URL del PC (llega por push TribalFtp o sello manual)
+        // 3. El canal remoto no necesita nada guardado; el LAN usa la URL del PC si existe
         const urlBundle = otaUrlGuardada();
-        if (!urlBundle) {
-            btnCheck.disabled = true;
-            iconCheck.className = 'bi bi-broadcast-pin text-secondary';
-            textCheck.innerText = "Esperando canal de la PC";
-            if (badgeUpdate) badgeUpdate.classList.add('d-none');
-            return;
-        }
 
-        // 4. Consultar el sello del PC: version disponible = sello del bundle servido
-        const sello = await consultarSelloPC();
-        if (!sello || !sello.ts) throw new Error("El PC no tiene un paquete OTA servido.");
+        // 4. Canal remoto primero (internet, cualquier red) — LAN de respaldo
+        let sello = await consultarSelloRemoto();
+        let urlElegida = REMOTO_BUNDLE;
+        let esRemoto = true;
+        if (!sello || !sello.ts) {
+            sello = await consultarSelloPC();
+            urlElegida = otaUrlGuardada();
+            esRemoto = false;
+        }
+        if (!sello || !sello.ts) throw new Error("No hay paquete OTA servido (ni remoto ni PC).");
 
         const versionServidor = String(sello.ts).trim();
 
@@ -115,7 +140,7 @@ async function verificarActualizacionesOTA() {
         if (versionServidor !== versionLocal) {
             globalUpdateData = {
                 version: versionServidor,
-                url: urlBundle,
+                url: esRemoto ? REMOTO_BUNDLE : urlBundle,
                 sha: sello.sha || ''
             };
 

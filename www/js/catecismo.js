@@ -226,7 +226,11 @@ else if (acc === 'cerrar') confirmarCerrar();
     });
     document.addEventListener('selectionchange', alSeleccionar);
     document.addEventListener('mousedown', (e) => {
-      if (!paleta.contains(e.target)) paleta.classList.remove('visible');
+      if (paleta.contains(e.target)) return;
+      // en el telefono el gesto de seleccion termina con un mouse fantasma que
+      // cerraba la paleta al instante — mientras haya texto seleccionado, no se cierra
+      if (window.getSelection().toString()) return;
+      paleta.classList.remove('visible');
     });
   }
 

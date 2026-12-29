@@ -4,6 +4,9 @@ set -e
 cd "$(dirname "$0")/.."
 python3 - << 'PYEOF'
 import io, os, zipfile, json, datetime
+# el sello se regenera SIEMPRE al publicar: cada publicacion es una version nueva
+ts_nuevo = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+open('www/js/ota_stamp.js', 'w', encoding='utf-8').write("// sello OTA\nwindow.AF_OTA = { ts: '" + ts_nuevo + "' };\n")
 buf = io.BytesIO()
 with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
     for base, dirs, files in os.walk('www'):

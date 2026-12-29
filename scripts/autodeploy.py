@@ -98,12 +98,38 @@ def descargar_y_desplegar(sha):
         with open(SELLO, "w", encoding="utf-8") as f:
             f.write(sha)
         anotar("desplegado commit " + sha[:8] + " en la matriz")
+        reiniciar_ota()
         return True
     except Exception as e:
         anotar("ERROR despliegue: " + str(e)[:120])
         return False
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+PUERTO_OTA = 18706
+OTA_SERVER = os.path.join(BASE, "proyectos", "otras", "altair", "scripts", "ota_server.py")
+
+
+def reiniciar_ota():
+    # mata al servidor OTA por el PID que escucha el puerto y lo relanza —
+    # sin esto el telefono seguiria viendo el sello cacheado viejo
+    try:
+        r = subprocess.run(["netstat", "-ano"], capture_output=True, timeout=20)
+        for linea in r.stdout.decode("utf-8", "replace").splitlines():
+            if (":" + str(PUERTO_OTA)) in linea and "LISTENING" in linea:
+                partes = linea.split()
+                pid = partes[-1]
+                subprocess.run(["taskkill", "/f", "/pid", pid],
+                               capture_output=True, timeout=15)
+                anotar("OTA anterior terminado (pid " + pid + ")")
+        time.sleep(2)
+        subprocess.Popen(["pythonw", OTA_SERVER],
+                         creationflags=0x08000000 | 0x00000008,
+                         cwd=os.path.dirname(OTA_SERVER))
+        anotar("OTA relanzado con contenido nuevo")
+    except Exception as e:
+        anotar("aviso reinicio OTA: " + str(e)[:100])
 
 
 def principal():

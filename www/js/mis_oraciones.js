@@ -145,9 +145,16 @@
     function verOracion(i) {
         var o = cargar()[i];
         if (!o) return;
-        document.getElementById('mo-visor-titulo').textContent = o.titulo;
-        document.getElementById('mo-visor-cuerpo').innerHTML = o.cuerpo;
-        document.getElementById('mo-visor').style.display = 'flex';
+        if (window.abrirOracionModal) {
+            var tmp = document.createElement('div');
+            tmp.innerHTML = o.cuerpo;
+            var plano = tmp.textContent.replace(/\s+/g, ' ').trim();
+            window.abrirOracionModal(o.titulo, o.cuerpo, o.titulo + '\n\n' + plano + '\n\n— Divina Misericordia');
+        } else {
+            document.getElementById('mo-visor-titulo').textContent = o.titulo;
+            document.getElementById('mo-visor-cuerpo').innerHTML = o.cuerpo;
+            document.getElementById('mo-visor').style.display = 'flex';
+        }
     }
     function escMo(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
     function pintarLista() {

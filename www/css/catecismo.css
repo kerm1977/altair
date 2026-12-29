@@ -310,8 +310,8 @@
 /* tirita roja del marcador de lectura — corona la hoja */
 /* lengueta de libro discreta en la orilla superior derecha */
 .cat-lengueta {
-  position: sticky; top: -1rem; z-index: 4;
-  float: right; margin: -1rem -.9rem .2rem 0;
+  position: sticky; top: -1.5rem; z-index: 4;
+  float: right; margin: -1.5rem -.55rem .2rem 0;
   width: 22px; height: 44px;
   background: linear-gradient(180deg, #a11212, #c92a2a);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);

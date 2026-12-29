@@ -33,10 +33,29 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // firma de tienda: se activa solo si existe android/firma_tienda.properties
+    // (ese archivo NUNCA se sube al repo — es publico). Sin el, todo compila igual que antes.
+    def firmaProps = new Properties()
+    def firmaArchivo = rootProject.file('firma_tienda.properties')
+    def firmaLista = firmaArchivo.exists()
+    if (firmaLista) {
+        firmaArchivo.withInputStream { firmaProps.load(it) }
+    }
+    signingConfigs {
+        tienda {
+            if (firmaLista) {
+                storeFile file(firmaProps['rutaKeystore'])
+                storePassword firmaProps['claveAlmacen']
+                keyAlias firmaProps['aliasLlave']
+                keyPassword firmaProps['claveLlave']
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (firmaLista) signingConfig signingConfigs.tienda
         }
     }
 

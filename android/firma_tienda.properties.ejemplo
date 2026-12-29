@@ -1,0 +1,7 @@
+# COPIA este archivo como firma_tienda.properties y rellena tus datos reales.
+# JAMAS subas firma_tienda.properties ni el .jks al repo — es publico.
+# El keystore de tienda vive en: Documents/appfactory/firma_tienda_divina_misericordia.jks (en la PC)
+rutaKeystore=C:\\Users\\MINIOS\\Documents\\appfactory\\firma_tienda_divina_misericordia.jks
+claveAlmacen=LA-CLAVE-DEL-ALMACEN
+aliasLlave=tienda
+claveLlave=LA-CLAVE-DE-LA-LLAVE

@@ -283,8 +283,17 @@ function imagenDeLectura(step) {
 }
 
 // candado de lectura: si el paso tiene oracion larga (librito azul), la flecha
-// de pasar queda bloqueada hasta que la persona abra la lectura — nadie se
-// brinca la oracion final sin leerla
+// de pasar queda bloqueada hasta que la persona abra la lectura — pero SOLO en
+// el inicio (la cruz y las primeras tres bolitas) y en la gran jaculatoria del
+// cierre (la Salve / el Santo Dios). las decenas y demas pasos se rezan de
+// corrido sin freno — el librito sigue ahi para quien quiera abrirlo, pero ya
+// no obliga (orden literal 2026-12-29: que no se vuelva lento ni tedioso)
+function esLecturaObligatoria(step) {
+    if (!step.fullText) return false;
+    if (step.loopId === 0) return true;
+    return /salve|santo dios/i.test(step.title || '');
+}
+
 let lecturaPendiente = false;
 
 function marcarLecturaHecha() {
@@ -329,9 +338,9 @@ function updateUI() {
             if(fullPrayerText) fullPrayerText.innerHTML = step.fullText.replace(/\n/g, '<br>');
             const imgLectura = document.getElementById('fullPrayerImg');
             if (imgLectura) imgLectura.src = imagenDeLectura(step); 
-            // candado: hay lectura obligatoria en este paso
-            lecturaPendiente = true;
-            if (btnNextFloat) {
+            // candado solo donde la lectura es obligatoria — el resto fluye libre
+            lecturaPendiente = esLecturaObligatoria(step);
+            if (lecturaPendiente && btnNextFloat) {
                 btnNextFloat.classList.add('candado-lectura');
                 btnNextFloat.style.opacity = '.45';
             }

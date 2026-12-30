@@ -683,27 +683,29 @@ body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; 
    sustituye al librito redondo: texto claro abajo al centro, imposible de perder */
 #sidebar-btn-read {
     position: fixed;
-    bottom: 64px;
+    bottom: 36px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 1051;
-    background: linear-gradient(135deg, #0d6efd, #0a58ca);
+    /* identica al boton de la flecha: mismo azul plano de bootstrap, misma
+       sombra, misma opacidad — solo cambia la forma de pildora (2026-12-30) */
+    background: #0d6efd;
     color: #fff;
     border: none;
     border-radius: 999px;
-    padding: 12px 30px;
-    font-size: 1.05rem;
-    font-weight: 700;
+    padding: 12px 28px;
+    font-size: 1rem;
+    font-weight: 600;
     letter-spacing: .02em;
-    box-shadow: 0 4px 14px rgba(13,110,253,.45);
+    box-shadow: 0 .5rem 1rem rgba(0,0,0,.15);
     white-space: nowrap;
 }
 #sidebar-btn-read:active { transform: translateX(-50%) scale(.95); }
 
 /* el parpadeo obligatorio sobre la pildora — hereda la idea del librito */
 @keyframes pildoraPulsoOro {
-    0%, 100% { transform: translateX(-50%) scale(1);    box-shadow: 0 0 0 3px rgba(255,193,7,.65), 0 4px 14px rgba(13,110,253,.45); }
-    50%      { transform: translateX(-50%) scale(1.07); box-shadow: 0 0 0 6px rgba(255,193,7,.95), 0 4px 22px rgba(255,193,7,.55); }
+    0%, 100% { transform: translateX(-50%) scale(1);    box-shadow: 0 .5rem 1rem rgba(0,0,0,.15), 0 0 0 1.5px rgba(255,193,7,.75); }
+    50%      { transform: translateX(-50%) scale(1.04); box-shadow: 0 .5rem 1rem rgba(0,0,0,.15), 0 0 0 2.5px rgba(255,193,7,1); }
 }
 #sidebar-btn-read.librito-obligatorio {
     animation: pildoraPulsoOro 1.1s ease-in-out infinite;

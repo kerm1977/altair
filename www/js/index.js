@@ -297,6 +297,126 @@ function esLecturaObligatoria(step) {
 let lecturaPendiente = false;
 let toquesBloqueados = 0;
 
+// ============ arrastre de la pildora seguir leyendo (orden literal 2026-12-30) ============
+// pildora abajo-centro -> arrastrarla la vuelve orbe circular con solo el librito
+// -> soltarla pegada al borde derecho la vuelve pancita oculta (medio circulo
+// asomado, sin efectos, un toque abre la oracion) -> para despegarla de la
+// pancita se mantiene presionada 1 segundo y se arrastra afuera.
+(function() {
+    let modoLectura = 'pildora'; // pildora | orbe | pancita
+    let arrastrando = false;
+    let huboArrastre = false;
+    let agarreX = 0, agarreY = 0;
+    let pulsacionLarga = null;
+    let enganchePancita = false;
+
+    function colocar(el, cx, cy) {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const mitad = 27;
+        cx = Math.max(mitad - 6, Math.min(vw - mitad + 30, cx));
+        cy = Math.max(mitad + 4, Math.min(vh - mitad - 4, cy));
+        el.style.left = (cx - mitad) + 'px';
+        el.style.top = (cy - mitad) + 'px';
+        return { cx, cy };
+    }
+
+    function convertirEnOrbe(el) {
+        if (modoLectura === 'orbe') return;
+        modoLectura = 'orbe';
+        el.classList.remove('modo-pancita');
+        el.classList.add('modo-orbe');
+    }
+
+    function acoplarPancita(el, cy) {
+        modoLectura = 'pancita';
+        el.classList.remove('modo-orbe', 'arrastrando');
+        el.classList.add('modo-pancita');
+        const vw = window.innerWidth, vh = window.innerHeight;
+        cy = Math.max(40, Math.min(vh - 40, cy));
+        // medio circulo asomado: la mitad derecha queda fuera de la pantalla
+        el.style.left = (vw - 27) + 'px';
+        el.style.top = (cy - 27) + 'px';
+    }
+
+    function iniciarArrastrePildora() {
+        const el = document.getElementById('sidebar-btn-read');
+        if (!el || el._arrastreListo) return;
+        el._arrastreListo = true;
+
+        el.addEventListener('pointerdown', function(ev) {
+            try { el.setPointerCapture(ev.pointerId); } catch(e) {}
+            huboArrastre = false;
+            enganchePancita = false;
+            agarreX = ev.clientX;
+            agarreY = ev.clientY;
+            if (modoLectura === 'pancita') {
+                // en pancita solo se despega manteniendo presionado 1 segundo
+                pulsacionLarga = setTimeout(function() {
+                    enganchePancita = true;
+                    arrastrando = true;
+                    convertirEnOrbe(el);
+                    el.classList.add('arrastrando');
+                    try { if (navigator.vibrate) navigator.vibrate(25); } catch(e) {}
+                }, 1000);
+            }
+        });
+
+        el.addEventListener('pointermove', function(ev) {
+            if (ev.buttons === 0) return;
+            const dx = ev.clientX - agarreX, dy = ev.clientY - agarreY;
+            if (modoLectura === 'pancita' && !enganchePancita) {
+                // antes del segundo de presion no se mueve
+                if (Math.hypot(dx, dy) > 24 && pulsacionLarga) { clearTimeout(pulsacionLarga); pulsacionLarga = null; }
+                return;
+            }
+            if (!arrastrando && Math.hypot(dx, dy) > 9) {
+                arrastrando = true;
+                huboArrastre = true;
+                convertirEnOrbe(el);
+                el.classList.add('arrastrando');
+            }
+            if (arrastrando) {
+                huboArrastre = true;
+                colocar(el, ev.clientX, ev.clientY);
+                ev.preventDefault();
+            }
+        });
+
+        function soltar(ev) {
+            if (pulsacionLarga) { clearTimeout(pulsacionLarga); pulsacionLarga = null; }
+            if (!arrastrando) return;
+            arrastrando = false;
+            el.classList.remove('arrastrando');
+            const r = el.getBoundingClientRect();
+            const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            if (cx >= window.innerWidth - 34) {
+                acoplarPancita(el, cy);
+                try { if (navigator.vibrate) navigator.vibrate(18); } catch(e) {}
+            }
+        }
+        el.addEventListener('pointerup', soltar);
+        el.addEventListener('pointercancel', soltar);
+
+        // el modal se abre manualmente: solo el toque limpio — nunca tras arrastrar
+        el.addEventListener('click', function(ev) {
+            if (huboArrastre) {
+                huboArrastre = false;
+                ev.preventDefault();
+                return;
+            }
+            if (el.classList.contains('d-none') || el.classList.contains('prayer-btn-hidden')) return;
+            const modalEl = document.getElementById('fullPrayerModal');
+            if (modalEl && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', iniciarArrastrePildora);
+    } else {
+        iniciarArrastrePildora();
+    }
+})();
+
 let avisoLecturaModal = null;
 function mostrarAvisoSeguirLeyendo() {
     let el = document.getElementById('avisoLecturaModal');

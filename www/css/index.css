@@ -898,3 +898,62 @@ body[data-devocion="nino"] #avisoLecturaModal .btn-entendido {
     box-shadow: 0 .5rem 1rem rgba(0,0,0,.15);
 }
 #avisoLecturaModal .btn-entendido:active { transform: scale(.95); }
+
+/* ============ pildora arrastrable — orden literal 2026-12-30 ============
+   pildora original abajo-centro; al arrastrarla se vuelve orbe circular solo
+   con el librito; al soltarla en el borde derecho queda pancita oculta */
+#sidebar-btn-read.modo-orbe {
+    width: 54px;
+    height: 54px;
+    padding: 0 !important;
+    border-radius: 50%;
+    transform: none !important;
+    bottom: auto;
+    font-size: 1.25rem !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+}
+#sidebar-btn-read.modo-orbe .pill-txt { display: none; }
+#sidebar-btn-read.modo-orbe i { margin: 0 !important; }
+#sidebar-btn-read.modo-orbe.arrastrando {
+    opacity: .88;
+    box-shadow: 0 10px 26px rgba(0,0,0,.32);
+    animation: none !important;
+}
+
+/* pancita: medio circulo asomado en el borde derecho — sin efectos, solo un
+   reflejo de vidrio que delata que hay un boton oculto (orden literal) */
+#sidebar-btn-read.modo-pancita {
+    width: 54px;
+    height: 54px;
+    padding: 0 !important;
+    border-radius: 50%;
+    transform: none !important;
+    bottom: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    animation: none !important;
+    box-shadow:
+        inset 2px 2px 5px rgba(255,255,255,.5),
+        inset -2px -3px 6px rgba(0,0,0,.18),
+        0 2px 8px rgba(0,0,0,.16);
+}
+#sidebar-btn-read.modo-pancita .pill-txt { display: none; }
+#sidebar-btn-read.modo-pancita i { display: none; }
+/* el reflejo pequeno tipo cristal sobre la pancita */
+#sidebar-btn-read.modo-pancita::after {
+    content: '';
+    position: absolute;
+    top: 12%;
+    left: 18%;
+    width: 34%;
+    height: 22%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 72%);
+    pointer-events: none;
+}
+#sidebar-btn-read { touch-action: none; user-select: none; -webkit-user-select: none; }

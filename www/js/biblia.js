@@ -393,6 +393,16 @@ else if (acc === 'cerrar') confirmarCerrar();
           : 'DOCUMENTOS INTRODUCTORIOS';
       }
       if (parteNom !== partePrev) {
+        // rotulo de la edicion antes del Antiguo Testamento, separado por hr
+        // (orden literal 2026-12-30) — el texto es la Biblia Torres Amat (1825):
+        // "En el principio crio Dios el cielo y la tierra" — catolica, dominio publico
+        if (parteNom.indexOf('Antiguo') === 0 && html.indexOf('edicion-biblia') < 0) {
+          html += '<div class="edicion-biblia" style="text-align:center;padding:1rem .8rem .4rem;opacity:.75">'
+                +   '<div style="font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700">Edición del texto</div>'
+                +   '<div style="font-size:1.02rem;font-weight:600;margin-top:.15rem">Sagrada Biblia — Torres Amat (1825)</div>'
+                +   '<div style="font-size:.75rem;opacity:.8;margin-top:.15rem">Traducción católica de dominio público, con los libros deuterocanónicos</div>'
+                +   '</div><hr style="width:70%;margin:.6rem auto 1rem;opacity:.35">';
+        }
         html += '<div class="parte-titulo">' + parteNom + '</div>';
         partePrev = parteNom;
         seccionPrev = '';

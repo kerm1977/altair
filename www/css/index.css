@@ -687,9 +687,8 @@ body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; 
     left: 50%;
     transform: translateX(-50%);
     z-index: 1051;
-    /* el mismo celeste suave del librito original (btn-info) — ni el azul
-       fuerte de la flecha ni degradados (orden literal 2026-12-30) */
-    background: #0dcaf0;
+    /* el color lo define cada devocion mas abajo — difuminado suave del
+       escenario, nunca chillante (orden literal 2026-12-30) */
     color: #fff;
     border: none;
     border-radius: 999px;
@@ -771,4 +770,22 @@ body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; 
     font-size: 1.45rem !important;
     color: rgba(33, 37, 41, .72) !important;
     line-height: 1.3;
+}
+
+/* ===== la pildora viste los colores de cada devocion (2026-12-30) =====
+   difuminados suaves — se nota la seccion sin chillar */
+/* Santo Rosario: rojizo difuminado hacia rojo sangre oscurito */
+body[data-devocion="rosario"] #sidebar-btn-read {
+    background: linear-gradient(135deg, #c4636b 0%, #96343e 100%);
+    text-shadow: 0 1px 2px rgba(0,0,0,.25);
+}
+/* Divina Misericordia: el verde del escenario en transicion hacia el rojo */
+body[data-devocion="misericordia"] #sidebar-btn-read {
+    background: linear-gradient(135deg, #6d9e78 0%, #a95f62 100%);
+    text-shadow: 0 1px 2px rgba(0,0,0,.25);
+}
+/* Niño Jesús: dorado tierra suave del escenario */
+body[data-devocion="nino"] #sidebar-btn-read {
+    background: linear-gradient(135deg, #b99a55 0%, #96683c 100%);
+    text-shadow: 0 1px 2px rgba(0,0,0,.25);
 }

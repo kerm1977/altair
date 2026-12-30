@@ -155,11 +155,6 @@
             <i class="bi bi-list"></i>
         </button>
         
-        <!-- Leer Completo -->
-        <button class="btn btn-info text-white rounded-circle shadow action-btn prayer-btn-hidden d-none" id="sidebar-btn-read" data-bs-toggle="modal" data-bs-target="#fullPrayerModal" title="Leer Completo">
-            <i class="bi bi-book-half"></i>
-        </button>
-        
         <!-- Navegación: Siguiente -->
         <button class="btn btn-primary rounded-circle shadow action-btn" id="sidebar-btn-next" title="Siguiente">
             <i class="bi bi-chevron-right"></i>
@@ -945,6 +940,11 @@
     <script src="js/devocion_nino.js"></script>
     <script src="js/datos_tribu.js"></script>
     <script src="js/dibujo_decenario.js"></script>
+    <!-- Seguir leyendo — pildora inferior de texto (sustituye al librito 2026-12-30):
+     aparece en los pasos con oracion larga; en los obligatorios parpadea con la manita -->
+<button class="btn prayer-btn-hidden d-none" id="sidebar-btn-read" data-bs-toggle="modal" data-bs-target="#fullPrayerModal" title="Seguir leyendo">
+    Seguir leyendo
+</button>
     <script src="js/index.js"></script>
     <script src="js/ota_updater.js"></script>
     <script src="js/conexion_checker.js"></script>

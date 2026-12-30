@@ -815,3 +815,32 @@ body[data-devocion="nino"] #sidebar-btn-read {
     scale: var(--inflado-lectura, 1);
     transition: scale .25s ease;
 }
+
+/* la X del modal de oracion completa baja a la esquina inferior derecha —
+   se cierra con el pulgar sin estirar la mano arriba (orden literal 2026-12-30) */
+#fullPrayerModal .modal-content {
+    position: relative;
+    padding-bottom: 64px !important; /* espacio para la X abajo */
+}
+#fullPrayerModal .modal-header {
+    padding: 0 !important;
+    min-height: 0 !important;
+    height: 0 !important;
+}
+#fullPrayerModal .btn-close {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    top: auto !important;
+    z-index: 10;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    background-color: rgba(0,0,0,.10);
+    border-radius: 50%;
+    opacity: 1;
+    box-shadow: 0 2px 8px rgba(0,0,0,.14);
+}
+#fullPrayerModal .btn-close:active {
+    transform: scale(.88);
+}

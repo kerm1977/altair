@@ -124,16 +124,22 @@ async function verificarActualizacionesOTA() {
 
         const versionServidor = String(sello.ts).trim();
 
-        // 5. Version real instalada segun el motor nativo del celular
-        let versionLocal = localStorage.getItem('installed_version') || '0.0.0';
-        try {
-            const estado = await Capacitor.Plugins.CapacitorUpdater.current();
-            if (estado && estado.bundle && estado.bundle !== 'builtin') {
-                versionLocal = estado.bundle.trim();
-                localStorage.setItem('installed_version', versionLocal);
+        // 5. Version real = el sello del paquete que ESTA CORRIENDO ahora mismo
+        // (window.AF_OTA.ts lo graba ota_stamp.js dentro de cada bundle) — esta es
+        // la verdad absoluta: ni registros pegados ni estados internos del motor.
+        // los registros viejos solo sirven de respaldo si el sello no existe (2026-12-30)
+        let versionLocal = (window.AF_OTA && window.AF_OTA.ts) ? String(window.AF_OTA.ts).trim() : '';
+        if (!versionLocal) {
+            versionLocal = localStorage.getItem('installed_version') || '0.0.0';
+            try {
+                const estado = await Capacitor.Plugins.CapacitorUpdater.current();
+                if (estado && estado.bundle && estado.bundle !== 'builtin' && typeof estado.bundle === 'string') {
+                    versionLocal = estado.bundle.trim();
+                    localStorage.setItem('installed_version', versionLocal);
+                }
+            } catch (e) {
+                if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorUpdater) console.warn("No se pudo leer el estado interno de CapacitorUpdater", e);
             }
-        } catch (e) {
-            if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorUpdater) console.warn("No se pudo leer el estado interno de CapacitorUpdater", e);
         }
 
         // 6. Comparar: hay version nueva en la PC?

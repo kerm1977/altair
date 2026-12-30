@@ -325,6 +325,8 @@ function mostrarAvisoSeguirLeyendo() {
 function marcarLecturaHecha() {
     if (!lecturaPendiente) return;
     lecturaPendiente = false;
+    toquesBloqueados = 0;
+    if (btnSidebarRead) btnSidebarRead.style.setProperty('--inflado-lectura', 1);
     if (btnSidebarRead) btnSidebarRead.classList.remove('librito-obligatorio');
             sincronizarManitaGuia(false);
     if (btnNextFloat) {
@@ -528,16 +530,17 @@ function handleNext() {
                 btnSidebarRead.style.transition = tr;
             }
             const tope = window._infladoTope;
-            const paso1 = Math.min(1.5, tope);
+            const paso1 = Math.min(1.18, tope);
+            const paso2 = Math.min(1.32, tope);
             if (toquesBloqueados === 1) {
                 btnSidebarRead.style.setProperty('--inflado-lectura', paso1);
             } else if (toquesBloqueados === 2) {
-                btnSidebarRead.style.setProperty('--inflado-lectura', tope);
+                btnSidebarRead.style.setProperty('--inflado-lectura', paso2);
                 btnSidebarRead.classList.remove('destello-cristal');
                 void btnSidebarRead.offsetWidth; // reinicia la animacion
                 btnSidebarRead.classList.add('destello-cristal');
             } else {
-                btnSidebarRead.style.setProperty('--inflado-lectura', tope);
+                btnSidebarRead.style.setProperty('--inflado-lectura', Math.min(1.32, tope));
                 mostrarAvisoSeguirLeyendo();
             }
         }

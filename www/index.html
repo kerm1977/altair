@@ -971,10 +971,11 @@
                 prevBtn.style.cssText = baseStyle + "left: 10px !important;";
                 nextBtn.style.cssText = baseStyle + "right: 10px !important;";
             } else {
-                // Modo Móvil: En la barra lateral
+                // Modo Móvil: En la barra lateral — ANCLADO: las flechas vuelven
+                // siempre al final de la barra, jamas se mueven de aqui (2026-12-30)
                 if (prevBtn.parentElement !== sidebar) {
-                    readBtn.after(nextBtn);
-                    nextBtn.after(prevBtn);
+                    sidebar.appendChild(nextBtn);
+                    sidebar.appendChild(prevBtn);
                 }
                 prevBtn.style.cssText = "";
                 nextBtn.style.cssText = "";

@@ -764,3 +764,11 @@ body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; 
         text-align: center;
     }
 }
+
+/* titulos mas pequenos y de color suave opaco — no gigantes ni negro puro
+   (orden literal 2026-12-30) */
+#prayer-title {
+    font-size: 1.45rem !important;
+    color: rgba(33, 37, 41, .72) !important;
+    line-height: 1.3;
+}

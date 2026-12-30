@@ -345,6 +345,7 @@ function updateUI() {
             if (btnNextFloat) {
                 btnNextFloat.classList.toggle('candado-lectura', lecturaPendiente);
                 btnNextFloat.style.opacity = lecturaPendiente ? '.45' : '';
+                btnNextFloat.classList.remove('siguiente-invita');
             }
             if (btnSidebarRead) btnSidebarRead.classList.toggle('librito-obligatorio', lecturaPendiente);
             sincronizarManitaGuia(lecturaPendiente);
@@ -473,6 +474,7 @@ function handleNext() {
         sincronizarManitaGuia(true);
         return;
     }
+    if (btnNextFloat) btnNextFloat.classList.remove('siguiente-invita');
     if (currentStepIndex < logicalSteps.length - 1) {
         currentStepIndex++;
         updateUI();
@@ -745,6 +747,14 @@ if(btnNextFloat) btnNextFloat.addEventListener('click', handleNext);
 
 const modalLectura = document.getElementById('fullPrayerModal');
 if (modalLectura) modalLectura.addEventListener('show.bs.modal', marcarLecturaHecha);
+// al cerrar la oracion de un paso obligatorio, la flecha de avanzar parpadea
+// invitando a seguir — se apaga sola al avanzar (orden literal 2026-12-30)
+if (modalLectura) modalLectura.addEventListener('hidden.bs.modal', () => {
+    const paso = logicalSteps[currentStepIndex];
+    if (paso && esLecturaObligatoria(paso) && btnNextFloat) {
+        btnNextFloat.classList.add('siguiente-invita');
+    }
+});
 if(btnPrevFloat) btnPrevFloat.addEventListener('click', handlePrev);
 
 window.addEventListener('resize', () => {

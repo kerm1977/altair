@@ -712,3 +712,14 @@ body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; 
 }
 /* el pulso viejo del librito redondo ya no aplica a la pildora */
 #sidebar-btn-read.librito-obligatorio { filter: none; }
+
+/* la flecha de avanzar parpadea invitando al toque cuando la lectura obligatoria
+   ya se abrio y la persona cerro la oracion (2026-12-30) */
+@keyframes siguienteInvita {
+    0%, 100% { transform: scale(1);    box-shadow: 0 .5rem 1rem rgba(0,0,0,.15), 0 0 0 1px rgba(255,193,7,.0); opacity: 1; }
+    50%      { transform: scale(1.18); box-shadow: 0 .5rem 1rem rgba(0,0,0,.15), 0 0 0 5px rgba(255,193,7,.95); opacity: 1; }
+}
+#sidebar-btn-next.siguiente-invita {
+    animation: siguienteInvita .8s ease-in-out infinite;
+    opacity: 1 !important;
+}

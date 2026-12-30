@@ -299,6 +299,7 @@ let lecturaPendiente = false;
 function marcarLecturaHecha() {
     if (!lecturaPendiente) return;
     lecturaPendiente = false;
+    if (btnSidebarRead) btnSidebarRead.classList.remove('librito-obligatorio');
     if (btnNextFloat) {
         btnNextFloat.classList.remove('candado-lectura');
         btnNextFloat.style.opacity = '1';
@@ -340,10 +341,11 @@ function updateUI() {
             if (imgLectura) imgLectura.src = imagenDeLectura(step); 
             // candado solo donde la lectura es obligatoria — el resto fluye libre
             lecturaPendiente = esLecturaObligatoria(step);
-            if (lecturaPendiente && btnNextFloat) {
-                btnNextFloat.classList.add('candado-lectura');
-                btnNextFloat.style.opacity = '.45';
+            if (btnNextFloat) {
+                btnNextFloat.classList.toggle('candado-lectura', lecturaPendiente);
+                btnNextFloat.style.opacity = lecturaPendiente ? '.45' : '';
             }
+            if (btnSidebarRead) btnSidebarRead.classList.toggle('librito-obligatorio', lecturaPendiente);
         } else {
             if(btnSidebarRead) btnSidebarRead.classList.add('prayer-btn-hidden', 'd-none');
             lecturaPendiente = false;
@@ -434,15 +436,27 @@ function handlePhysicalClick(pId) {
     }
 }
 
+function mostrarManitaGuia() {
+    const vieja = document.getElementById('manita-guia');
+    if (vieja) vieja.remove();
+    if (!btnSidebarRead) return;
+    const r = btnSidebarRead.getBoundingClientRect();
+    const mano = document.createElement('div');
+    mano.id = 'manita-guia';
+    mano.textContent = '\u{1F449}'; // mano senalando hacia la izquierda, al librito
+    mano.style.top = (r.top + r.height / 2 - 18) + 'px';
+    mano.style.left = (r.left + r.width - 6) + 'px';
+    document.body.appendChild(mano);
+    setTimeout(() => { if (mano.parentNode) mano.remove(); }, 2000);
+}
+
 window.handlePhysicalClick = handlePhysicalClick; // Exponer para dibujo_decenario.js
 
 function handleNext() {
     if (lecturaPendiente) {
-        // no avanza: primero hay que abrir la lectura — destello en el librito azul
-        if (btnSidebarRead && !btnSidebarRead.classList.contains('guia-lectura')) {
-            btnSidebarRead.classList.add('guia-lectura');
-            setTimeout(() => btnSidebarRead.classList.remove('guia-lectura'), 900);
-        }
+        // no avanza: primero hay que abrir la lectura — manita insistente que
+        // viaja horizontal hasta el librito azul y lo toca tres veces
+        mostrarManitaGuia();
         return;
     }
     if (currentStepIndex < logicalSteps.length - 1) {

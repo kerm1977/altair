@@ -984,6 +984,32 @@
                 nextBtn.style.cssText = "";
             }
         }
+        // alineacion viva con el travesano de la cruz — el grupo entero sube o baja
+        function alinearFlechaConTravesano() {
+            const sidebar = document.querySelector('.action-sidebar');
+            const cruz = document.getElementById('wrapper-0');
+            const nextBtn = document.getElementById('sidebar-btn-next');
+            if (!sidebar || !cruz || !nextBtn) return;
+            if (window.innerWidth >= 768) return; // en PC la barra no va al costado
+            const cruzR = cruz.getBoundingClientRect();
+            const travesano = cruzR.top + cruzR.height * 0.35;
+            // distancia del centro de la flecha al borde inferior de la barra
+            const nextR = nextBtn.getBoundingClientRect();
+            const sidebarR = sidebar.getBoundingClientRect();
+            const centroAlFondo = sidebarR.bottom - (nextR.top + nextR.height / 2);
+            const nuevoBottom = Math.max(8, window.innerHeight - travesano - centroAlFondo);
+            sidebar.style.bottom = nuevoBottom + 'px';
+        }
+        window.addEventListener('resize', alinearFlechaConTravesano);
+        // el rosario se dibuja despues del cargamento — medir cuando ya exista la cruz
+        const vigilarCruz = setInterval(() => {
+            if (document.getElementById('wrapper-0')) {
+                alinearFlechaConTravesano();
+                clearInterval(vigilarCruz);
+            }
+        }, 300);
+        setTimeout(() => clearInterval(vigilarCruz), 8000);
+
         window.addEventListener('resize', ajustarBotonesNavegacion);
         document.addEventListener('DOMContentLoaded', ajustarBotonesNavegacion);
         ajustarBotonesNavegacion();

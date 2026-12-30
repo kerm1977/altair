@@ -808,3 +808,10 @@ body[data-devocion="nino"] #sidebar-btn-read {
         font-size: 1.32rem !important;
     }
 }
+
+/* inflado progresivo de la pildora por toques bloqueados — crece hasta 1.55x
+   como alerta escandalosa de que hay que abrirla (2026-12-30) */
+#sidebar-btn-read {
+    scale: var(--inflado-lectura, 1);
+    transition: scale .25s ease;
+}

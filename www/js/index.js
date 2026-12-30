@@ -295,6 +295,7 @@ function esLecturaObligatoria(step) {
 }
 
 let lecturaPendiente = false;
+let toquesBloqueados = 0;
 
 function marcarLecturaHecha() {
     if (!lecturaPendiente) return;
@@ -342,6 +343,8 @@ function updateUI() {
             if (imgLectura) imgLectura.src = imagenDeLectura(step); 
             // candado solo donde la lectura es obligatoria — el resto fluye libre
             lecturaPendiente = esLecturaObligatoria(step);
+            toquesBloqueados = 0;
+            if (btnSidebarRead) btnSidebarRead.style.setProperty('--inflado-lectura', 1);
             if (btnNextFloat) {
                 btnNextFloat.classList.toggle('candado-lectura', lecturaPendiente);
                 btnNextFloat.style.opacity = lecturaPendiente ? '.45' : '';
@@ -476,9 +479,16 @@ window.handlePhysicalClick = handlePhysicalClick; // Exponer para dibujo_decenar
 
 function handleNext() {
     if (lecturaPendiente) {
-        // no avanza: primero hay que abrir la lectura — la manita fija ya esta
-        // senalando el librito; aqui solo la reposicionamos por si algo se movio
+        // no avanza: la persona no entendio que hay que abrir el seguir leyendo.
+        // cada toque bloqueado la hace crecer un poco mas con vibracion doble,
+        // escalando la alerta hasta que no haya forma de ignorarla (2026-12-30)
+        toquesBloqueados++;
         sincronizarManitaGuia(true);
+        if (btnSidebarRead) {
+            const inflado = Math.min(1 + toquesBloqueados * 0.09, 1.55);
+            btnSidebarRead.style.setProperty('--inflado-lectura', inflado);
+        }
+        try { if (navigator.vibrate) navigator.vibrate([35, 50, 35]); } catch(e) {}
         return;
     }
     if (btnNextFloat) btnNextFloat.classList.remove('siguiente-invita');

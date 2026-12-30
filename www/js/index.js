@@ -288,8 +288,51 @@ function imagenDeLectura(step) {
 // cierre (la Salve / el Santo Dios). las decenas y demas pasos se rezan de
 // corrido sin freno — el librito sigue ahi para quien quiera abrirlo, pero ya
 // no obliga (orden literal 2026-12-29: que no se vuelva lento ni tedioso)
+// --- persistencia por dispositivo: localStorage inmediato + IndexedDB espejo ---
+// (orden literal 2026-12-30: indices DB y local storage en el dispositivo de cada usuario)
+function lecturaNoVolverActiva() {
+    try { return localStorage.getItem('lectura_no_volver') === '1'; } catch (e) { return false; }
+}
+function lecturasYaLeidas() {
+    try { return JSON.parse(localStorage.getItem('lecturas_leidas') || '[]'); } catch (e) { return []; }
+}
+function claveLectura(step) {
+    return (typeof currentDevotion !== 'undefined' ? currentDevotion : '') + '|' + (step.title || '');
+}
+function idbPoner(id, valor) {
+    // espejo best-effort en IndexedDB — sobrevive limpiezas de WebView que localStorage no
+    try {
+        const req = indexedDB.open('divina_persistencia', 1);
+        req.onupgradeneeded = function() { req.result.createObjectStore('prefs'); };
+        req.onsuccess = function() {
+            const tx = req.result.transaction('prefs', 'readwrite');
+            tx.objectStore('prefs').put(valor, id);
+        };
+    } catch (e) {}
+}
+function idbRescatar() {
+    // al arrancar: si localStorage se perdio pero IndexedDB tiene el trigger, se restaura
+    try {
+        const req = indexedDB.open('divina_persistencia', 1);
+        req.onupgradeneeded = function() { req.result.createObjectStore('prefs'); };
+        req.onsuccess = function() {
+            const tx = req.result.transaction('prefs', 'readonly');
+            ['lectura_no_volver', 'lecturas_leidas'].forEach(function(k) {
+                const g = tx.objectStore('prefs').get(k);
+                g.onsuccess = function() {
+                    if (g.result && !localStorage.getItem(k)) {
+                        try { localStorage.setItem(k, g.result); } catch (e) {}
+                    }
+                };
+            });
+        };
+    } catch (e) {}
+}
+try { idbRescatar(); } catch (e) {}
+
 function esLecturaObligatoria(step) {
     if (!step.fullText) return false;
+    if (lecturaNoVolverActiva()) return false; // trigger permanente — el paso fluye libre
     if (step.loopId === 0) return true;
     return /salve|santo dios/i.test(step.title || '');
 }
@@ -392,6 +435,14 @@ let toquesBloqueados = 0;
             if (cx >= window.innerWidth - 34) {
                 acoplarPancita(el, cy);
                 try { if (navigator.vibrate) navigator.vibrate(18); } catch(e) {}
+            } else if (cy >= window.innerHeight - 95) {
+                // si cae abajo contra el borde inferior vuelve a su apariencia
+                // original de pildora en su posicion natural (orden literal 2026-12-30)
+                modoLectura = 'pildora';
+                el.classList.remove('modo-orbe', 'modo-pancita');
+                el.style.left = '';
+                el.style.top = '';
+                try { if (navigator.vibrate) navigator.vibrate(18); } catch(e) {}
             }
         }
         el.addEventListener('pointerup', soltar);
@@ -410,10 +461,24 @@ let toquesBloqueados = 0;
         });
     }
 
+    function iniciarTriggerNoVolver() {
+        const chk = document.getElementById('chk-no-volver-mostrar');
+        if (!chk || chk._listo) return;
+        chk._listo = true;
+        chk.checked = lecturaNoVolverActiva();
+        chk.addEventListener('change', function() {
+            try {
+                localStorage.setItem('lectura_no_volver', chk.checked ? '1' : '0');
+                idbPoner('lectura_no_volver', chk.checked ? '1' : '0');
+            } catch (e) {}
+        });
+    }
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', iniciarArrastrePildora);
+        document.addEventListener('DOMContentLoaded', function() { iniciarArrastrePildora(); iniciarTriggerNoVolver(); });
     } else {
         iniciarArrastrePildora();
+        iniciarTriggerNoVolver();
     }
 })();
 

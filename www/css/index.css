@@ -762,13 +762,7 @@ body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; 
         padding-right: 16px;
         text-align: center;
     }
-    /* solo el titulo cede el carril de las flechas redondas — el cuerpo de la
-       oracion va ancho como pidio Kenneth, y el titulo jamas queda debajo
-       de los botones (2026-12-30) */
-    #prayer-title {
-        padding-right: 56px;
-        padding-left: 8px;
-    }
+    /* el titulo va siempre centrado — orden literal 2026-12-30 */
 }
 
 /* titulos mas pequenos y de color suave opaco — no gigantes ni negro puro
@@ -805,8 +799,9 @@ body[data-devocion="nino"] #sidebar-btn-read {
     }
     /* letra un punto mas pequena y lineas mas anchas — nada de columna apelotada */
     .prayer-text-container {
-        font-size: 1.08rem;
+        font-size: 1.03rem;
         line-height: 1.5;
+        font-weight: 400 !important; /* la oracion es normal — la negrita es solo del titulo */
     }
     #prayer-title {
         font-size: 1.32rem !important;

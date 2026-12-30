@@ -44,7 +44,7 @@ window.getBeadColors = function(physicalId, devotionType) {
 window.calculatePositions = function() {
     const pos = new Array(15);
     
-    pos[0] = { x: 50, y: 97, type: 'cross' };   
+    pos[0] = { x: 50, y: 99.5, type: 'cross' };   
     pos[1] = { x: 50, y: 81, type: 'small-bead' }; 
     pos[2] = { x: 50, y: 69, type: 'small-bead' }; 
     pos[3] = { x: 50, y: 57, type: 'small-bead' }; 

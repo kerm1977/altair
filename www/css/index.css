@@ -809,11 +809,15 @@ body[data-devocion="nino"] #sidebar-btn-read {
     }
 }
 
-/* inflado progresivo de la pildora por toques bloqueados — crece hasta 1.55x
-   como alerta escandalosa de que hay que abrirla (2026-12-30) */
+/* inflado progresivo de la pildora por toques bloqueados — tope 2x (orden
+   literal 2026-12-30). OJO: no se usa la propiedad scale porque compone mal
+   con translateX(-50%) y la pildora se corria a la izquierda desbordada —
+   en vez de eso crece la caja real (fuente y padding), asi el centrado se
+   mantiene perfecto en cualquier tamano */
 #sidebar-btn-read {
-    scale: var(--inflado-lectura, 1);
-    transition: scale .25s ease;
+    font-size: calc(1rem * var(--inflado-lectura, 1)) !important;
+    padding: calc(12px * var(--inflado-lectura, 1)) calc(28px * var(--inflado-lectura, 1)) !important;
+    transition: font-size .25s ease, padding .25s ease;
 }
 
 /* la X del modal de oracion completa baja a la esquina inferior derecha —
@@ -866,4 +870,15 @@ body[data-devocion="nino"] #sidebar-btn-read {
     background-repeat: no-repeat;
     background-position: center;
     background-size: 14px;
+}
+
+/* destello de cristal de un solo paso — barre un brillo frio sobre la pildora
+   cuando llega a su tamano maximo (segundo toque bloqueado) (2026-12-30) */
+#sidebar-btn-read.destello-cristal {
+    animation: destelloCristal .8s ease-out 1;
+}
+@keyframes destelloCristal {
+    0%   { filter: brightness(1); box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    35%  { filter: brightness(1.7) saturate(.7); box-shadow: 0 0 22px rgba(255,255,255,.95), 0 0 34px rgba(180,220,255,.8); }
+    100% { filter: brightness(1); }
 }

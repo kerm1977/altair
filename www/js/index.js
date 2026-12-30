@@ -297,6 +297,31 @@ function esLecturaObligatoria(step) {
 let lecturaPendiente = false;
 let toquesBloqueados = 0;
 
+let avisoLecturaModal = null;
+function mostrarAvisoSeguirLeyendo() {
+    let el = document.getElementById('avisoLecturaModal');
+    if (!el) {
+        el = document.createElement('div');
+        el.className = 'modal fade';
+        el.id = 'avisoLecturaModal';
+        el.tabIndex = -1;
+        el.innerHTML = `
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius:18px">
+                <div class="modal-body text-center p-4">
+                    <div style="font-size:2.2rem;line-height:1" class="mb-2">👇</div>
+                    <h5 class="fw-bold mb-2">Un momento</h5>
+                    <p class="mb-3 text-secondary">Para poder continuar tienes que apretar el botón de <strong>Seguir leyendo</strong> que está abajo.</p>
+                    <button type="button" class="btn btn-primary px-4" data-bs-dismiss="modal">Entendido</button>
+                </div>
+            </div>
+        </div>`;
+        document.body.appendChild(el);
+    }
+    if (!avisoLecturaModal) avisoLecturaModal = new bootstrap.Modal(el);
+    avisoLecturaModal.show();
+}
+
 function marcarLecturaHecha() {
     if (!lecturaPendiente) return;
     lecturaPendiente = false;
@@ -484,9 +509,37 @@ function handleNext() {
         // escalando la alerta hasta que no haya forma de ignorarla (2026-12-30)
         toquesBloqueados++;
         sincronizarManitaGuia(true);
+        // orden literal de Kenneth (2026-12-30): la pildora crece en dos
+        // pasos y NUNCA pasa de 2x — si crece mas se desborda y se corre del
+        // centro. toque 1: crece a 1.5x. toque 2: llega a 2x con destello de
+        // cristal. toque 3 en adelante: ya no crece — sale un modal que le
+        // explica a la persona que tiene que apretar seguir leyendo.
         if (btnSidebarRead) {
-            const inflado = Math.min(1 + toquesBloqueados * 0.09, 1.55);
-            btnSidebarRead.style.setProperty('--inflado-lectura', inflado);
+            // tope inteligente: jamas mas ancha que la pantalla — se mide la
+            // pildora en su tamano natural y el inflado maximo es el que cabe
+            // con 12px de margen a cada lado (o 2x, lo que llegue primero)
+            if (!window._infladoTope) {
+                // medicion unica y exacta: sin transicion para no medir a media animacion
+                const tr = btnSidebarRead.style.transition;
+                btnSidebarRead.style.transition = 'none';
+                btnSidebarRead.style.setProperty('--inflado-lectura', 1);
+                const anchoNatural = btnSidebarRead.getBoundingClientRect().width;
+                window._infladoTope = Math.max(1, Math.min(2, (window.innerWidth - 24) / anchoNatural));
+                btnSidebarRead.style.transition = tr;
+            }
+            const tope = window._infladoTope;
+            const paso1 = Math.min(1.5, tope);
+            if (toquesBloqueados === 1) {
+                btnSidebarRead.style.setProperty('--inflado-lectura', paso1);
+            } else if (toquesBloqueados === 2) {
+                btnSidebarRead.style.setProperty('--inflado-lectura', tope);
+                btnSidebarRead.classList.remove('destello-cristal');
+                void btnSidebarRead.offsetWidth; // reinicia la animacion
+                btnSidebarRead.classList.add('destello-cristal');
+            } else {
+                btnSidebarRead.style.setProperty('--inflado-lectura', tope);
+                mostrarAvisoSeguirLeyendo();
+            }
         }
         try { if (navigator.vibrate) navigator.vibrate([35, 50, 35]); } catch(e) {}
         return;

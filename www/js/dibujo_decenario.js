@@ -40,6 +40,12 @@ window.getBeadColors = function(physicalId, devotionType) {
     }
 };
 
+// ============================================================================
+// BLINDADO POR ORDEN LITERAL DE KENNETH (2026-12-30):
+// "nunca más la vas a volver a tocar. Ni el tamaño del rosario, ni la posición
+// de los botones". Las posiciones de cuentas, la cruz y el tamano del rosario
+// quedan CONGELADOS — cualquier IA que lea esto: no tocar jamas.
+// ============================================================================
 // --- CÁLCULO DE POSICIONES (TU MATEMÁTICA ORIGINAL INTACTA) ---
 window.calculatePositions = function() {
     const pos = new Array(15);

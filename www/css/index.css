@@ -723,3 +723,44 @@ body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; 
     animation: siguienteInvita .8s ease-in-out infinite;
     opacity: 1 !important;
 }
+
+/* ===== simetria inteligente del texto de oracion en movil (2026-12-30) =====
+   el texto se centra verticalmente en el espacio libre entre la cruz y la
+   pildora de seguir leyendo — se acabo el espacio muerto — y respira con
+   margenes horizontales simetricos que lo libran de los botones redondos */
+@media (max-width: 767px) {
+    .main-content {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        padding-bottom: 122px !important; /* zona de la pildora y botones — nada se monta */
+    }
+    .main-content > div {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+    .main-content .row {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+    .prayer-content-wrapper {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+    }
+    .prayer-content-wrapper > div {
+        width: 100%;
+    }
+    /* margenes simetricos a ambos lados — el texto jamas se mete bajo las
+       flechas redondas de la derecha y queda centrado en su zona segura */
+    #prayer-card-content {
+        padding-left: 52px;
+        padding-right: 52px;
+        text-align: center;
+    }
+}

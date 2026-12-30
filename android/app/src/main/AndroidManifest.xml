@@ -1,22 +1,11 @@
-<?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+<?xml version="1.0" encoding="utf-8" ?><manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <!-- ========================================== -->
     <!--        PERMISOS COMPLETOS - TRIBUPLAY        -->
     <!-- ========================================== -->
 
-    <!-- 1. ALMACENAMIENTO Y ARCHIVOS -->
-    <!-- Almacenamiento tradicional (Solo actuará en Android 12 e inferior) -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- 1. ALMACENAMIENTO: extirpado 2026-12-30 — el selector de fotos del sistema no necesita permisos -->
 
-    <!-- Almacenamiento Granular (Obligatorio para Android 13+) -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
 
-    <!-- 2. CÁMARA Y FOTOS (Para perfil y evidencias de pago) -->
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.FLASHLIGHT" />
 
     <!-- 3. RED Y CONECTIVIDAD (Sincronización y Verificar estado online) -->
     <uses-permission android:name="android.permission.INTERNET" />

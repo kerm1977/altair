@@ -340,6 +340,19 @@ function esLecturaObligatoria(step) {
 let lecturaPendiente = false;
 let toquesBloqueados = 0;
 
+// ============================================================================
+// BLINDADO POR ORDEN LITERAL DE KENNETH (2026-12-30):
+// "Blinda toda la informacion" — todo el sistema de lectura guiada queda
+// CONGELADO, ninguna IA lo vuelve a tocar sin orden expresa de Kenneth:
+// 1. la pildora seguir leyendo y su inflado en 2 niveles con tope de pantalla
+// 2. el destello de cristal en el 2do toque y el modal aviso desde el 3ero
+// 3. el arrastre: orbe circular al moverla, pancita oculta en el borde derecho
+//    (un toque abre la oracion, despegue por presion de 1 segundo) y la vuelta
+//    a pildora original al caer contra el borde inferior
+// 4. el trigger no volver a mostrar: persistido en localStorage + IndexedDB;
+//    sin el la lectura es SIEMPRE obligatoria — solo el trigger desbloquea
+// 5. la X del modal: abajo a la derecha, vidrio esmerilado, jamas tapa texto
+// ============================================================================
 // ============ arrastre de la pildora seguir leyendo (orden literal 2026-12-30) ============
 // pildora abajo-centro -> arrastrarla la vuelve orbe circular con solo el librito
 // -> soltarla pegada al borde derecho la vuelve pancita oculta (medio circulo

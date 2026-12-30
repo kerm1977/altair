@@ -687,9 +687,9 @@ body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; 
     left: 50%;
     transform: translateX(-50%);
     z-index: 1051;
-    /* identica al boton de la flecha: mismo azul plano de bootstrap, misma
-       sombra, misma opacidad — solo cambia la forma de pildora (2026-12-30) */
-    background: #0d6efd;
+    /* el mismo celeste suave del librito original (btn-info) — ni el azul
+       fuerte de la flecha ni degradados (orden literal 2026-12-30) */
+    background: #0dcaf0;
     color: #fff;
     border: none;
     border-radius: 999px;

@@ -349,6 +349,12 @@ function updateUI() {
             }
             if (btnSidebarRead) btnSidebarRead.classList.toggle('librito-obligatorio', lecturaPendiente);
             sincronizarManitaGuia(lecturaPendiente);
+            try {
+                if (navigator.vibrate) {
+                    if (lecturaPendiente) navigator.vibrate([40, 60, 70]); // larga y marcada: hay que abrir si o si
+                    else navigator.vibrate(18); // leve: una bolita mas del rezo
+                }
+            } catch(e) {}
         } else {
             if(btnSidebarRead) btnSidebarRead.classList.add('prayer-btn-hidden', 'd-none');
             lecturaPendiente = false;
@@ -358,6 +364,7 @@ function updateUI() {
             }
             if (btnSidebarRead) btnSidebarRead.classList.remove('librito-obligatorio');
             sincronizarManitaGuia(false);
+            try { if (navigator.vibrate) navigator.vibrate(18); } catch(e) {}
         }
         
         if (badgeIcon) {

@@ -559,7 +559,11 @@ function updateUI() {
         document.body.dataset.devocion = currentDevotion;
         
         var tmdMisterio = document.getElementById('titulo-misterio-dia');
-        if (tmdMisterio) tmdMisterio.style.display = (step.physicalId === 1) ? '' : 'none';
+        // la coronilla de la misericordia se reza sin importar el dia — los
+        // misterios del dia solo aplican al santo rosario y al nino jesus
+        // (orden literal 2026-12-30)
+        const aplicaMisterio = (currentDevotion === 'rosario' || currentDevotion === 'nino');
+        if (tmdMisterio) tmdMisterio.style.display = (step.physicalId === 1 && aplicaMisterio) ? '' : 'none';
         if (step.fullText) {
             if(btnSidebarRead) btnSidebarRead.classList.remove('prayer-btn-hidden', 'd-none');
             if(fullPrayerTitle) fullPrayerTitle.textContent = step.title;
@@ -678,11 +682,16 @@ function handlePhysicalClick(pId) {
 
 function sincronizarManitaGuia(activa) {
     const vieja = document.getElementById('manita-guia');
-    if (!activa) {
+    // orden literal 2026-12-30: la manita se desaparece automaticamente si la
+    // pildora salio de su posicion original (orbe o pancita) — y jamas sale
+    // por encima de un modal abierto
+    if (!btnSidebarRead) { if (vieja) vieja.remove(); return; }
+    const fueraDeLugar = btnSidebarRead.classList.contains('modo-orbe') || btnSidebarRead.classList.contains('modo-pancita');
+    const modalAbierto = !!document.querySelector('.modal.show');
+    if (!activa || fueraDeLugar || modalAbierto) {
         if (vieja) vieja.remove();
         return;
     }
-    if (!btnSidebarRead) return;
     const r = btnSidebarRead.getBoundingClientRect();
     // sale del lado visible — a la izquierda del librito, apuntando hacia el
     const cx = r.left - 30;
@@ -1018,6 +1027,13 @@ if(btnNextFloat) btnNextFloat.addEventListener('click', handleNext);
 
 const modalLectura = document.getElementById('fullPrayerModal');
 if (modalLectura) modalLectura.addEventListener('show.bs.modal', marcarLecturaHecha);
+
+// la manita se apaga en cuanto se abre cualquier modal del decenario (menu,
+// ajustes, oraciones) y se reevalua al cerrar (orden literal 2026-12-30)
+document.addEventListener('show.bs.modal', function() { sincronizarManitaGuia(false); }, true);
+document.addEventListener('hidden.bs.modal', function() {
+    if (lecturaPendiente) sincronizarManitaGuia(true);
+}, true);
 // al cerrar la oracion de un paso obligatorio, la flecha de avanzar parpadea
 // invitando a seguir — se apaga sola al avanzar (orden literal 2026-12-30)
 if (modalLectura) modalLectura.addEventListener('hidden.bs.modal', () => {

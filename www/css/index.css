@@ -671,7 +671,9 @@ body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; 
    toque horizontal constante — nunca se esconde en la esquina (2026-12-29) */
 #manita-guia {
     position: fixed;
-    z-index: 99999;
+    /* debajo de los modales de bootstrap (1055) — jamas estorba el menu del
+       decenario — pero encima de la pildora (1051) (orden literal 2026-12-30) */
+    z-index: 1052;
     font-size: 26px;
     line-height: 1;
     pointer-events: none;

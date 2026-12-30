@@ -660,21 +660,21 @@ body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; 
     box-shadow: 0 0 0 3px rgba(255,193,7,.55);
 }
 
-/* manita que viaja horizontal y toca el librito cuando intentan avanzar sin leer */
+/* manita pequena fija: sale del lado visible (izquierda del librito) y lo
+   senala directamente todo el tiempo que la lectura es obligatoria, con un
+   toque horizontal constante — nunca se esconde en la esquina (2026-12-29) */
 #manita-guia {
     position: fixed;
     z-index: 99999;
-    font-size: 34px;
+    font-size: 26px;
     line-height: 1;
     pointer-events: none;
     filter: drop-shadow(0 2px 4px rgba(0,0,0,.35));
-    animation: manitaToca .62s ease-in-out 3;
-    transform-origin: 70% 70%;
+    animation: manitaTocaFija .85s ease-in-out infinite;
+    transform-origin: 80% 50%;
 }
-@keyframes manitaToca {
-    0%   { transform: translateX(30px) rotate(-25deg) scale(1);    opacity: 0; }
-    25%  { opacity: 1; }
-    55%  { transform: translateX(0) rotate(-25deg) scale(1);       opacity: 1; }
-    70%  { transform: translateX(0) rotate(-25deg) scale(.8);      opacity: 1; }
-    100% { transform: translateX(0) rotate(-25deg) scale(1);       opacity: 1; }
+@keyframes manitaTocaFija {
+    0%, 100% { transform: translateX(-7px) scale(1); }
+    45%      { transform: translateX(2px) scale(1); }
+    60%      { transform: translateX(2px) scale(.85); }
 }

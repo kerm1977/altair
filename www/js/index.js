@@ -300,6 +300,7 @@ function marcarLecturaHecha() {
     if (!lecturaPendiente) return;
     lecturaPendiente = false;
     if (btnSidebarRead) btnSidebarRead.classList.remove('librito-obligatorio');
+            sincronizarManitaGuia(false);
     if (btnNextFloat) {
         btnNextFloat.classList.remove('candado-lectura');
         btnNextFloat.style.opacity = '1';
@@ -346,6 +347,7 @@ function updateUI() {
                 btnNextFloat.style.opacity = lecturaPendiente ? '.45' : '';
             }
             if (btnSidebarRead) btnSidebarRead.classList.toggle('librito-obligatorio', lecturaPendiente);
+            sincronizarManitaGuia(lecturaPendiente);
         } else {
             if(btnSidebarRead) btnSidebarRead.classList.add('prayer-btn-hidden', 'd-none');
             lecturaPendiente = false;
@@ -353,6 +355,8 @@ function updateUI() {
                 btnNextFloat.classList.remove('candado-lectura');
                 btnNextFloat.style.opacity = '1';
             }
+            if (btnSidebarRead) btnSidebarRead.classList.remove('librito-obligatorio');
+            sincronizarManitaGuia(false);
         }
         
         if (badgeIcon) {
@@ -436,27 +440,37 @@ function handlePhysicalClick(pId) {
     }
 }
 
-function mostrarManitaGuia() {
+function sincronizarManitaGuia(activa) {
     const vieja = document.getElementById('manita-guia');
-    if (vieja) vieja.remove();
+    if (!activa) {
+        if (vieja) vieja.remove();
+        return;
+    }
     if (!btnSidebarRead) return;
     const r = btnSidebarRead.getBoundingClientRect();
+    // sale del lado visible — a la izquierda del librito, apuntando hacia el
+    const cx = r.left - 30;
+    const cy = r.top + r.height / 2 - 14;
+    if (vieja) {
+        vieja.style.left = cx + 'px';
+        vieja.style.top = cy + 'px';
+        return;
+    }
     const mano = document.createElement('div');
     mano.id = 'manita-guia';
-    mano.textContent = '\u{1F449}'; // mano senalando hacia la izquierda, al librito
-    mano.style.top = (r.top + r.height / 2 - 18) + 'px';
-    mano.style.left = (r.left + r.width - 6) + 'px';
+    mano.textContent = '\u{1F449}'; // mano senalando a la derecha, directo al librito
+    mano.style.top = cy + 'px';
+    mano.style.left = cx + 'px';
     document.body.appendChild(mano);
-    setTimeout(() => { if (mano.parentNode) mano.remove(); }, 2000);
 }
 
 window.handlePhysicalClick = handlePhysicalClick; // Exponer para dibujo_decenario.js
 
 function handleNext() {
     if (lecturaPendiente) {
-        // no avanza: primero hay que abrir la lectura — manita insistente que
-        // viaja horizontal hasta el librito azul y lo toca tres veces
-        mostrarManitaGuia();
+        // no avanza: primero hay que abrir la lectura — la manita fija ya esta
+        // senalando el librito; aqui solo la reposicionamos por si algo se movio
+        sincronizarManitaGuia(true);
         return;
     }
     if (currentStepIndex < logicalSteps.length - 1) {

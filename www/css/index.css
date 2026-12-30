@@ -776,18 +776,21 @@ body.musica-activa .modal-dialog-scrollable .modal-body { padding-bottom: 90px; 
 /* ===== la pildora viste los colores de cada devocion (2026-12-30) =====
    difuminados suaves — se nota la seccion sin chillar */
 /* Santo Rosario: rojizo difuminado hacia rojo sangre oscurito */
-body[data-devocion="rosario"] #sidebar-btn-read {
+body[data-devocion="rosario"] #sidebar-btn-read,
+body[data-devocion="rosario"] #avisoLecturaModal .btn-entendido {
     background: linear-gradient(135deg, #c4636b 0%, #96343e 100%);
     text-shadow: 0 1px 2px rgba(0,0,0,.25);
 }
 /* Divina Misericordia: el degradado EXACTO de sus cuentas — rojo que transiciona
    a azul, los rayos de la imagen — suavizado para no chillar (corregido 2026-12-30) */
-body[data-devocion="misericordia"] #sidebar-btn-read {
+body[data-devocion="misericordia"] #sidebar-btn-read,
+body[data-devocion="misericordia"] #avisoLecturaModal .btn-entendido {
     background: linear-gradient(135deg, #b85e68 0%, #5f83b5 100%);
     text-shadow: 0 1px 2px rgba(0,0,0,.25);
 }
 /* Niño Jesús: el degradado EXACTO de sus cuentas — verde que transiciona a rojo */
-body[data-devocion="nino"] #sidebar-btn-read {
+body[data-devocion="nino"] #sidebar-btn-read,
+body[data-devocion="nino"] #avisoLecturaModal .btn-entendido {
     background: linear-gradient(135deg, #63a47e 0%, #a95f62 100%);
     text-shadow: 0 1px 2px rgba(0,0,0,.25);
 }
@@ -882,3 +885,16 @@ body[data-devocion="nino"] #sidebar-btn-read {
     35%  { filter: brightness(1.7) saturate(.7); box-shadow: 0 0 22px rgba(255,255,255,.95), 0 0 34px rgba(180,220,255,.8); }
     100% { filter: brightness(1); }
 }
+
+/* el boton Entendido del aviso viste el mismo difuminado de la devocion que
+   la pildora seguir leyendo — orden literal 2026-12-30 */
+#avisoLecturaModal .btn-entendido {
+    border: none;
+    border-radius: 999px;
+    padding: 10px 30px;
+    color: #fff;
+    font-weight: 600;
+    letter-spacing: .02em;
+    box-shadow: 0 .5rem 1rem rgba(0,0,0,.15);
+}
+#avisoLecturaModal .btn-entendido:active { transform: scale(.95); }

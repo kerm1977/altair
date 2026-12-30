@@ -312,7 +312,7 @@ function mostrarAvisoSeguirLeyendo() {
                     <div style="font-size:2.2rem;line-height:1" class="mb-2">👇</div>
                     <h5 class="fw-bold mb-2">Un momento</h5>
                     <p class="mb-3 text-secondary">Para poder continuar tienes que apretar el botón de <strong>Seguir leyendo</strong> que está abajo.</p>
-                    <button type="button" class="btn btn-primary px-4" data-bs-dismiss="modal">Entendido</button>
+                    <button type="button" class="btn btn-entendido" data-bs-dismiss="modal">Entendido</button>
                 </div>
             </div>
         </div>`;

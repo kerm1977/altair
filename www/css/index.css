@@ -829,24 +829,41 @@ body[data-devocion="nino"] #sidebar-btn-read {
 }
 #fullPrayerModal .btn-close {
     position: absolute;
-    bottom: 14px;
-    right: 14px;
+    bottom: 12px;
+    right: 12px;
     top: auto !important;
     z-index: 10;
-    width: 46px;
-    height: 46px;
+    width: 38px;
+    height: 38px;
     padding: 0;
-    /* vidrio: reflejo pequeno arriba, como cristal pulido (2026-12-30) */
+    /* vidrio esmerilado: reflejo pequeno + blur — y la X negra visible de
+       siempre por encima de todo (2026-12-30) */
     background:
-        linear-gradient(160deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.12) 34%, rgba(255,255,255,0) 52%),
-        rgba(0,0,0,.10);
+        linear-gradient(160deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.1) 36%, rgba(255,255,255,0) 52%),
+        rgba(255,255,255,.28);
+    background-color: transparent;
     border-radius: 50%;
     opacity: 1;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    /* la X negra — bootstrap la dibuja como mascara; la forzamos oscura y nitida */
+    filter: none;
     box-shadow:
-        0 2px 8px rgba(0,0,0,.14),
-        inset 0 1px 1px rgba(255,255,255,.45),
-        inset 0 -2px 4px rgba(0,0,0,.06);
+        0 2px 8px rgba(0,0,0,.12),
+        inset 0 1px 1px rgba(255,255,255,.5),
+        inset 0 -2px 4px rgba(0,0,0,.05);
 }
 #fullPrayerModal .btn-close:active {
     transform: scale(.88);
+}
+
+/* la X siempre negra y visible — bootstrap la dibuja como imagen de fondo;
+   aqui se repone el glyph oscuro original por si algo lo lavo (2026-12-30) */
+#fullPrayerModal .btn-close {
+    background-image:
+        linear-gradient(160deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.1) 36%, rgba(255,255,255,0) 52%),
+        url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23000'%3e%3cpath d='M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414z'/%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 14px;
 }
